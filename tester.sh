@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright (C) 2026 gtranche
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Joue les suites. Les six premieres ne demandent rien ; la derniere veut un
+# Joue les suites. Les sept premieres ne demandent rien que git ; la derniere veut un
 # moteur de conteneurs, et un cluster si IMAGE_PROMETHEUS est vide.
 #
 # SANS_ALERTES=1 saute la derniere, pour qui veut seulement lire le code.
@@ -30,6 +30,10 @@ echo "===== rendu des modeles"
 echo
 echo "===== pose et retrait"
 "$ici/tests/test-installer.sh"
+
+echo
+echo "===== archive livree"
+python3 "$ici/tests/test-livrable.py"
 
 echo
 echo "===== alertes"

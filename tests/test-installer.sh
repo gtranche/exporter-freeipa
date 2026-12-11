@@ -227,4 +227,102 @@ else
     echoue "$obtenu"
 fi
 
+# La verification prealable, jouee sur une racine qui imite un serveur FreeIPA.
+serveur="$atelier/serveur"
+verifier() { "$racine/installer.sh" --racine "$serveur" --verifier "$@"; }
+rm -rf "$serveur"
+mkdir -p "$serveur/etc/ipa" "$serveur/var/tmp"
+: > "$serveur/etc/ipa/default.conf"
+
+enonce "la verification ecrit son rapport sur la machine et ne pose rien"
+verifier > "$atelier/verif" 2>&1 || true
+rapport=$(ls "$serveur"/var/tmp/exporter-freeipa-verification-*.txt 2>/dev/null | head -1)
+if [ -n "$rapport" ] && [ ! -e "$serveur/usr" ] && [ ! -e "$serveur/var/lib" ] \
+   && grep -q '^PASS  serveur FreeIPA' "$rapport"; then
+    reussi
+else
+    echoue "$(cat "$atelier/verif")"
+fi
+
+enonce "le rapport de verification n est lisible que de root"
+if [ -n "$rapport" ] && [ "$(ls -l "$rapport" | cut -c1-10)" = "-rw-------" ]; then
+    reussi
+else
+    echoue "droits : $(ls -l "$rapport" 2>&1)"
+fi
+
+enonce "le rapport porte, ligne pour ligne, ce que la verification a affiche"
+if [ -n "$rapport" ] && cmp -s "$rapport" "$atelier/verif"; then
+    reussi
+else
+    echoue "$(diff "$rapport" "$atelier/verif" 2>&1 | head -5)"
+fi
+
+enonce "une machine qui n est pas un serveur FreeIPA est un FAIL et la verification sort en 1"
+rm -rf "$serveur/etc/ipa"
+if verifier --rapport "$atelier/hors-ipa.txt" > "$atelier/verif2" 2>&1; then
+    echoue "la verification est sortie en 0"
+elif grep -q '^FAIL  serveur FreeIPA' "$atelier/hors-ipa.txt" \
+     && grep -q 'a jouer sur chaque serveur IdM' "$atelier/hors-ipa.txt"; then
+    reussi
+else
+    echoue "$(cat "$atelier/verif2")"
+fi
+
+enonce "un rapport existant n est jamais ecrase, pas meme a travers un lien"
+echo precieux > "$atelier/precieux"
+ln -s "$atelier/precieux" "$atelier/piege.txt"
+if verifier --rapport "$atelier/piege.txt" > "$atelier/verif3" 2>&1; then
+    echoue "la verification a ecrit a travers le lien"
+elif [ "$(cat "$atelier/precieux")" = precieux ] && grep -q 'rapport deja present' "$atelier/verif3"; then
+    reussi
+else
+    echoue "$(cat "$atelier/verif3")"
+fi
+
+enonce "une copie de travail sans SHA256SUMS est signalee comme non verifiee"
+if grep -q '^WARN  paquet integre' "$atelier/hors-ipa.txt"; then
+    reussi
+else
+    echoue "$(grep 'paquet integre' "$atelier/hors-ipa.txt")"
+fi
+
+# Sur la machine meme, le retrait demande confirmation avant d exiger root : un
+# usager suffit a l eprouver, et root le jouerait pour de vrai.
+if [ "$(id -u)" != 0 ]; then
+    enonce "le retrait sur la machine ne retire rien sans OUI tape"
+    if printf 'non\n' | "$racine/installer.sh" --desinstaller > "$atelier/non" 2>&1; then
+        echoue "le retrait est sorti en 0"
+    elif grep -q 'rien n a ete retire' "$atelier/non"; then
+        reussi
+    else
+        echoue "$(cat "$atelier/non")"
+    fi
+
+    enonce "le retrait sans terminal ni reponse ne retire rien"
+    if "$racine/installer.sh" --desinstaller < /dev/null > "$atelier/vide" 2>&1; then
+        echoue "le retrait est sorti en 0"
+    elif grep -q 'rien n a ete retire' "$atelier/vide"; then
+        reussi
+    else
+        echoue "$(cat "$atelier/vide")"
+    fi
+
+    enonce "OUI tape laisse le retrait se poursuivre"
+    printf 'OUI\n' | "$racine/installer.sh" --desinstaller > "$atelier/oui" 2>&1 || true
+    if grep -q 'a jouer en root' "$atelier/oui" && ! grep -q 'rien n a ete retire' "$atelier/oui"; then
+        reussi
+    else
+        echoue "$(cat "$atelier/oui")"
+    fi
+
+    enonce "--yes tient lieu de confirmation pour un retrait scripte"
+    "$racine/installer.sh" --desinstaller --yes < /dev/null > "$atelier/yes" 2>&1 || true
+    if grep -q 'a jouer en root' "$atelier/yes" && ! grep -q 'Taper OUI' "$atelier/yes"; then
+        reussi
+    else
+        echoue "$(cat "$atelier/yes")"
+    fi
+fi
+
 bilan

@@ -1,0 +1,172 @@
+# Installing exporter-freeipa in production
+
+How to put the exporter on the IdM servers of a FreeIPA domain, from the
+delivered archive. Nothing is downloaded on the servers: the archive travels by
+USB key or copy, and is checked before use.
+
+Version française : [INSTALLATION.md](INSTALLATION.md).
+
+## Where to install it: on every IdM server
+
+The exporter runs **on each IdM server**, not on a separate machine querying the
+directory over Kerberos. Five of the twelve probes can only run locally:
+
+| probe | what it reads |
+|---|---|
+| `services` | `ipactl status` |
+| `kerberos` | the KDC log, `/var/log/krb5kdc.log` |
+| `audit` | the 389-DS audit log, on the server's disk |
+| `certificats` | `/var/lib/ipa/certs/httpd.crt` and `/etc/ipa/ca.crt` |
+| `temps_de_reponse` | `https://localhost/ipa/…` and the directory's local socket |
+
+The others go through the local `ldapi` socket with root's `EXTERNAL`
+authentication: **no password, no keytab, no secret** is stored or sent. And
+since each server publishes its own series under its own `instance` label, the
+dashboard and alerts compare servers with each other — which is how a
+replication lag or a diverging domain shows.
+
+## What the archive holds
+
+`exporter-freeipa-<version>.tar.gz`, with its `.sha256`:
+
+| file | role |
+|---|---|
+| `exporter-freeipa.py` | the exporter, installed in `/usr/local/bin` |
+| `installer.sh` | install, preflight check, removal |
+| `systemd/exporter-freeipa.service`, `.timer` | one collection a minute |
+| `grafana/tableau-freeipa.json` | the dashboard, to import into Grafana |
+| `INSTALLATION.md`, `INSTALLATION.en.md` | this document |
+| `VERSION` | the version and the commit it was built from |
+| `SHA256SUMS` | each file's checksum, verified by `installer.sh` |
+| `LICENSE` | GPL-3.0 |
+
+## Prerequisites on each server
+
+- RHEL 8 or later, or equivalent: **Python 3.6** at least;
+- `openldap-clients` (`ldapsearch`) and `procps-ng` (`pgrep`) — required;
+- `curl`, `openssl` — without them, the matching probe publishes a failure;
+- `python3-ldap` — optional: it separates bind and search in the LDAP response
+  time;
+- **`node_exporter` started with `--collector.textfile.directory`**, by root,
+  `node_exporter` or `prometheus`. Without that flag the metrics file would be
+  written and never read.
+
+Nothing listens on the network: only `node_exporter`'s already open port is used.
+
+## 1. Build the archive (workstation)
+
+From a clone of the repository, at a clean commit:
+
+    ./construire-livrable.py
+
+The result lands in `dist/`: `exporter-freeipa-<version>.tar.gz` and its
+`.sha256`. Two builds of the same commit are byte-identical. The script refuses
+a modified tree; `--brouillon` accepts one for a trial, and the version says so
+(`1.0.0+brouillon`).
+
+## 2. Carry and check the archive (on the server)
+
+Copy both files to the server, then:
+
+    sha256sum -c exporter-freeipa-1.0.0.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.0.tar.gz
+    cd exporter-freeipa-1.0.0
+
+`installer.sh` then checks every file against `SHA256SUMS` again, and installs
+nothing if any of them changed.
+
+## 3. Preflight check — changes nothing
+
+    sudo ./installer.sh --verifier
+
+Each point gives `PASS`, `WARN` or `FAIL`, with the remedy next to it: package
+integrity, FreeIPA server, tools present, directory socket, **an actual root
+`EXTERNAL` bind**, `node_exporter` and its served directory, KDC log readable,
+`/etc/sysconfig/exporter-freeipa` consistent, version already installed.
+
+The report is written automatically to
+`/var/tmp/exporter-freeipa-verification-<host>-<date>.txt` (readable by root
+only); `--rapport FILE` picks another. **The report stays on the machine**: it
+has no reason to leave it, everything needed to act is written in it.
+
+Exit 0: nothing blocking. Exit 1: at least one `FAIL`, to fix before installing.
+`WARN` lines flag a probe that will publish a failure or a check that needs
+root; they do not prevent the install.
+
+## 4. Install — one server at a time
+
+    sudo ./installer.sh
+
+The script installs the exporter, its two units and the metrics directory, arms
+the timer, runs a first collection and reports how many series came out. Run
+again with nothing changed, it rewrites nothing.
+
+| exit | meaning |
+|---|---|
+| 0 | everything is in place |
+| 1 | refused: altered package, not a FreeIPA server, missing tool, not root |
+| 2 | installed, but `node_exporter` will not serve the file: see the message |
+
+Install one server, check it (step 5), then move to the next.
+
+## 5. Check on the server
+
+    systemctl list-timers exporter-freeipa.timer
+    journalctl -u exporter-freeipa.service -n 20
+    grep -E '^freeipa_collecte_(reussie|sonde_reussie)' /var/lib/node_exporter/textfile_collector/freeipa.prom
+
+`freeipa_collecte_reussie 1`, and `freeipa_collecte_sonde_reussie{sonde="…"} 1`
+for each probe. A probe at 0 is named in the journal: `sonde <name> : <error>`.
+
+From a workstation holding the repository at the **same commit** with ssh
+access, `./verifier-deploiement.sh <ssh-target>` also compares the deployed
+script's checksum with the repository's.
+
+## 6. Prometheus and Grafana
+
+- **Prometheus**: `./rendre.sh kubernetes/supervision.yaml.modele` on the
+  workstation produces the target, the `ServiceMonitor` and the twenty alerts,
+  to hand to whoever runs Prometheus. See the README, "The monitoring: a file to hand over".
+- **Grafana**: **Dashboards → New → Import**, upload
+  `grafana/tableau-freeipa.json` or paste its content, then **Import**. The
+  dashboard keeps the uid `freeipa`: importing a later version updates the same
+  dashboard.
+  The Prometheus data source is then picked in the dashboard's own
+  **Source de données** list.
+
+## Upgrade
+
+New archive, same steps 2 to 5. The installed exporter is replaced, and the
+units too if they changed; `/etc/sysconfig/exporter-freeipa` and the counter
+state (`/var/lib/node_exporter/etat-freeipa.json`) are kept.
+
+## Remove
+
+    sudo ./installer.sh --desinstaller
+
+Asks to type `OUI`, then removes the exporter, its units and the metrics file.
+`/etc/sysconfig/exporter-freeipa` stays. `--yes` skips the question, for a
+scripted removal.
+
+## Settings
+
+In `/etc/sysconfig/exporter-freeipa`, read by the service, all optional:
+
+| variable | default |
+|---|---|
+| `FICHIER_METRIQUES` | `<served directory>/freeipa.prom`, written by the install if it differs from the default |
+| `INSTANCE_DIRSRV` | found in `/run/slapd-*.socket` |
+| `BASE_LDAP` | read from the `rootDSE` |
+| `JOURNAL_KDC` | `/var/log/krb5kdc.log` |
+| `JOURNAL_AUDIT` | read from `cn=config` |
+
+## When a probe fails
+
+| probe at 0 | where to look |
+|---|---|
+| `services` | `ipactl status` as root |
+| `annuaire`, `etat_annuaire`, `connexions`, `replication`, `inventaire`, `machines`, `modifications` | is `dirsrv` running? `sudo ./installer.sh --verifier`, "liaison EXTERNAL" line |
+| `kerberos` | the KDC log path, `JOURNAL_KDC` |
+| `temps_de_reponse` | `curl` present, `httpd` answers on `localhost` |
+| `certificats` | `openssl` present, both certificates readable |
+| `audit` | audit log enabled and readable; `JOURNAL_AUDIT` |

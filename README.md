@@ -17,7 +17,7 @@ Documentation en anglais : [README.en.md](README.en.md).
 
 ## Ce qui est mesuré
 
-66 séries, sous le préfixe `freeipa_` :
+68 séries, sous le préfixe `freeipa_` :
 
 | domaine | séries |
 |---|---|
@@ -149,6 +149,10 @@ tout, `INSTANCE_DIRSRV` et `BASE_LDAP` dans
 
 ## Poser l'exportateur sur la machine FreeIPA
 
+En production, partir de l'archive livrée et suivre
+[INSTALLATION.md](INSTALLATION.md) : construction, transfert, vérification
+préalable (`--verifier`), pose serveur par serveur, contrôle et retrait.
+
     sudo ./installer.sh
 
 Sur chaque serveur IdM du domaine. Le script refuse une machine qui n'est pas un
@@ -172,7 +176,8 @@ faite mais que `node_exporter` ne servira pas le fichier.
 | option | effet |
 |---|---|
 | `--racine REP` | prépare l'arborescence sous `REP`, sans systemd ni collecte : pour une image, un paquet ou un essai |
-| `--desinstaller` | retire l'exportateur, ses unités et le fichier de métriques — que personne ne saurait périmé — et laisse `/etc/sysconfig/exporter-freeipa` |
+| `--verifier` | vérification préalable en lecture seule : `PASS`/`WARN`/`FAIL` par point avec le remède, rapport écrit dans `/var/tmp` (ou `--rapport FICHIER`) ; sort en 1 au premier `FAIL` |
+| `--desinstaller` | retire l'exportateur, ses unités et le fichier de métriques — que personne ne saurait périmé — et laisse `/etc/sysconfig/exporter-freeipa` ; demande de taper `OUI`, sauf `--yes` |
 | `--repertoire-servi` | dit quel répertoire il retiendrait, et s'arrête là : rien n'est posé |
 
 Rejouer `./installer.sh` est sans effet si rien n'a changé : il le dit et ne
@@ -196,7 +201,7 @@ Prometheus et Grafana ne sont pas forcément à vous. Ce dépôt produit donc un
     ./rendre.sh kubernetes/supervision.yaml.modele > supervision-freeipa.yaml
 
 Le résultat est complet et autonome : `Service`, `Endpoints`, `ServiceMonitor` et
-dix-neuf alertes, dont six sur la réplication et quatre sur les écritures. C'est ce fichier que vous remettez à
+vingt alertes, dont six sur la réplication et cinq sur les écritures. C'est ce fichier que vous remettez à
 qui exploite Prometheus — ou que vous versez dans un dépôt GitOps. Les valeurs
 qu'il demande sont groupées dans `configuration.env` sous « le fichier à remettre
 à qui gère Prometheus » ; les autres blocs ne sont pas lus pour le produire.
@@ -231,7 +236,7 @@ une source de données nommée `metriques-du-collegue` pour vérifier qu'aucun n
 n'est attendu : le formulaire n'a rien demandé, et le tableau s'est ouvert sur
 elle.)*
 
-Les 28 panneaux et les deux variables visent tous `${source}`, une variable de
+Les 41 panneaux et les deux variables visent tous `${source}`, une variable de
 type `datasource` : aucun nom de source n'est figé dans le fichier. Le fichier
 ne porte **ni** `__inputs` à résoudre — d'où l'absence de question à l'import —
 **ni** `id` numérique, un `id` hérité du Grafana d'origine désignant un autre
@@ -259,10 +264,10 @@ collecte. Ne modifie rien, et sort en 1 s'il y a le moindre écart.
 
     ./tester.sh
 
-Sept suites. Les six premières ne demandent rien d'autre que Python 3 et un
-shell ; `SANS_ALERTES=1` saute la septième.
+Huit suites. Les sept premières ne demandent rien d'autre que Python 3, git et
+un shell ; `SANS_ALERTES=1` saute la septième.
 
-`tests/test-exporter-freeipa.py` — 93 cas, sans annuaire ni parc ni
+`tests/test-exporter-freeipa.py` — 181 cas, sans annuaire ni parc ni
 identifiant : format exposé et échappement, lecture des attributs y compris en
 base64, détection du suffixe du domaine, identités lisibles, agrégation des
 connexions ouvertes, compteurs Kerberos y compris la rotation du journal, état
@@ -270,7 +275,7 @@ des accords de réplication et lecture des RUV, isolation des sondes, écriture
 atomique, état des services, caches, inventaire, machines, chemins système, et
 le cas où la collecte échoue entièrement.
 
-`tests/test-tableau.py` — 18 cas : ce qui casse en silence dans un tableau. Une
+`tests/test-tableau.py` — 21 cas : ce qui casse en silence dans un tableau. Une
 source de données figée, qui rend des panneaux vides chez qui ne nomme pas la
 sienne comme l'auteur ; une mise en page qui déborde des 24 colonnes ; deux
 panneaux qui se recouvrent ; et tout ce qu'un second serveur IdM révèle — une
@@ -279,11 +284,22 @@ une table jointe sur une clé qui se répète d'un serveur à l'autre. Et ce qui
 rendrait l'import impossible ou destructeur : une entrée `__inputs` à résoudre,
 un `id` numérique qui désignerait un autre tableau.
 
-`tests/test-installer.sh` — 12 cas, joués dans une racine jetable : ce qui est
+`tests/test-installer.sh` — 29 cas, joués dans une racine jetable : ce qui est
 posé et avec quels droits, l'idempotence, le remplacement d'une version plus
 ancienne, le retrait — fichier de métriques périmé compris — la survie du
 fichier de surcharge de l'administrateur, et le refus d'une machine qui n'est
-pas un serveur FreeIPA avant toute écriture.
+pas un serveur FreeIPA avant toute écriture. La vérification préalable écrit un
+rapport lisible de root seul et ne pose rien, n'écrit jamais à travers un
+fichier ou un lien existant, et un retrait sur la machine ne retire rien sans
+`OUI` tapé ou `--yes`.
+
+`tests/test-livrable.py` — 17 cas sur l'archive livrée, construite dans un
+dépôt git jetable : exactement les fichiers qu'emploie un serveur IdM, sous un
+répertoire versionné, à root, scripts en 755 et documents en 644 ; chaque
+fichier conforme à `SHA256SUMS` ; deux constructions d'un même commit
+identiques à l'octet ; un arbre modifié ou un fichier hors du commit refusé, sauf brouillon qui le dit ; et,
+une fois extraite, une archive altérée ou incomplète refusée par `installer.sh`
+avant toute pose.
 
 `tests/test-depot-public.py` — aucune adresse, aucun nom de domaine, aucun
 suffixe d'annuaire et aucun royaume Kerberos appartenant à une infrastructure

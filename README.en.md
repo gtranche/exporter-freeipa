@@ -23,7 +23,7 @@ documentation is in [README.md](README.md).
 
 ## What is measured
 
-66 series, all prefixed `freeipa_`:
+68 series, all prefixed `freeipa_`:
 
 | area | series |
 |---|---|
@@ -164,6 +164,10 @@ machine.
 
 ## Installing the exporter on the FreeIPA machine
 
+In production, start from the delivered archive and follow
+[INSTALLATION.en.md](INSTALLATION.en.md): build, transfer, preflight check
+(`--verifier`), one server at a time, checks and removal.
+
     sudo ./installer.sh
 
 On every IdM server of the domain. The script refuses a machine that is not a
@@ -188,7 +192,8 @@ install is done but `node_exporter` will not serve the file.
 | option | effect |
 |---|---|
 | `--racine DIR` | stages the tree under `DIR`, with no systemd and no collection: for an image, a package or a trial |
-| `--desinstaller` | removes the exporter, its units and the metrics file — which nobody would know is stale — and leaves `/etc/sysconfig/exporter-freeipa` alone |
+| `--verifier` | read-only preflight check: `PASS`/`WARN`/`FAIL` per point with the remedy, report written to `/var/tmp` (or `--rapport FILE`); exits 1 on any `FAIL` |
+| `--desinstaller` | removes the exporter, its units and the metrics file — which nobody would know is stale — and leaves `/etc/sysconfig/exporter-freeipa` alone; asks to type `OUI`, unless `--yes` |
 | `--repertoire-servi` | says which directory it would pick, and stops there: nothing is installed |
 
 Running `./installer.sh` again does nothing if nothing changed: it says so and
@@ -219,7 +224,7 @@ Prometheus and Grafana may well not be yours. So this repository produces a
     ./rendre.sh kubernetes/supervision.yaml.modele > supervision-freeipa.yaml
 
 The result is complete and self-contained: `Service`, `Endpoints`,
-`ServiceMonitor` and nineteen alerts, six of them on replication and four on
+`ServiceMonitor` and twenty alerts, six of them on replication and five on
 writes. That is the file
 you hand to whoever runs Prometheus — or commit into a GitOps repository. The
 values it needs are grouped in `configuration.env` under "le fichier à remettre
@@ -254,7 +259,7 @@ is picked, not at import time. *(Measured on Grafana 12.4.0, with a data source
 named `metriques-du-collegue` to prove no name is expected: the form asked
 nothing, and the dashboard opened on it.)*
 
-All 28 panels and both variables point at `${source}`, a `datasource`-typed
+All 41 panels and both variables point at `${source}`, a `datasource`-typed
 variable: no data source name is frozen into the file. The file carries **no**
 `__inputs` to resolve — hence no question at import — and **no** numeric `id`,
 an `id` inherited from the Grafana it was born on designating a *different*
@@ -282,28 +287,37 @@ last collection. Changes nothing, and exits 1 on the slightest discrepancy.
 
     ./tester.sh
 
-Seven suites. The first six need nothing beyond Python 3 and a shell;
+Eight suites. The first seven need nothing beyond Python 3, git and a shell;
 `SANS_ALERTES=1` skips the seventh.
 
-`tests/test-exporter-freeipa.py` — 93 cases, with no directory, no estate and no
+`tests/test-exporter-freeipa.py` — 181 cases, with no directory, no estate and no
 credential: exposition format and escaping, attribute parsing including base64,
 domain suffix detection, readable identities, aggregation of open connections,
 Kerberos counters including log rotation, replication agreement state and RUV
 parsing, probe isolation, atomic write, service state, caches, inventory, hosts,
 system paths, and the case where collection fails entirely.
 
-`tests/test-tableau.py` — 18 cases: what breaks silently in a dashboard. A
+`tests/test-tableau.py` — 21 cases: what breaks silently in a dashboard. A
 hardcoded data source, which renders empty panels for anyone who does not name
 theirs as the author did; a layout that overflows the 24 columns; two
 overlapping panels; and everything a second IdM server reveals — an aggregated
 series melting three servers into one, a legend that does not say which, a table
 joined on a key that repeats from one server to the next.
 
-`tests/test-installer.sh` — 12 cases, played in a throwaway root: what gets
+`tests/test-installer.sh` — 29 cases, played in a throwaway root: what gets
 installed and with which permissions, idempotence, replacing an older version,
 removal including the stale metrics file, survival of the administrator's
 override file, and the refusal of a machine that is not a FreeIPA server before
-anything is written.
+anything is written. The preflight check writes a root-only report and installs
+nothing, never writes through an existing file or link, and an uninstall on the
+machine removes nothing without `OUI` typed or `--yes`.
+
+`tests/test-livrable.py` — 17 cases on the delivered archive, built in a
+throwaway git repository: exactly the files an IdM server uses, under one
+versioned directory, owned by root, scripts 755 and documents 644; every file
+matching `SHA256SUMS`; two builds of one commit byte-identical; a modified tree
+or a file outside the commit refused unless it is a draft that says so; and, once extracted, an altered or
+incomplete package refused by `installer.sh` before anything is installed.
 
 `tests/test-depot-public.py` — no address, no domain name, no directory suffix
 and no Kerberos realm belonging to a real infrastructure. The check is an

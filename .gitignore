@@ -13,3 +13,4 @@ brouillon*
 # Artefacts Python compiles
 __pycache__/
 *.pyc
+dist/
