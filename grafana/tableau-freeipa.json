@@ -1,60 +1,48 @@
 {
-  "annotations": {
-    "list": [
-      {
-        "builtIn": 1,
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": true,
-        "iconColor": "rgba(0, 211, 255, 1)",
-        "name": "Annotations & Alerts",
-        "type": "dashboard"
-      }
-    ]
-  },
+  "uid": "freeipa",
+  "title": "FreeIPA — identité, annuaire et Kerberos",
+  "tags": [
+    "freeipa",
+    "identite",
+    "parc"
+  ],
+  "timezone": "browser",
   "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
-  "links": [],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "panels": [
     {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": 0
-              },
-              {
-                "color": "green",
-                "value": 9
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
+      "type": "stat",
+      "title": "Services actifs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 4,
-        "w": 3,
         "x": 0,
-        "y": 0
+        "y": 0,
+        "w": 3,
+        "h": 4
       },
-      "id": 1,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_services_actifs{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -62,35 +50,79 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_services_actifs",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Services actifs",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
-          "decimals": 4,
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 9
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Réponse annuaire",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_temps_reponse_secondes{instance=~\"$serveur\",interface=\"ldap\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": 0
+                "value": null
               },
               {
                 "color": "yellow",
@@ -102,133 +134,38 @@
               }
             ]
           },
-          "unit": "s"
+          "decimals": 4
         },
         "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 3,
-        "y": 0
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_temps_reponse_secondes{interface=\"ldap\"}",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Réponse annuaire",
-      "type": "stat"
+      }
     },
     {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": 0
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 7,
-        "y": 0
-      },
-      "id": 3,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_connexions_courantes",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
+      "type": "stat",
       "title": "Connexions ouvertes",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": 0
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 4,
+        "x": 7,
+        "y": 0,
         "w": 3,
-        "x": 10,
-        "y": 0
+        "h": 4
       },
-      "id": 4,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_ldap_connexions_courantes{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -236,54 +173,53 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_utilisateurs{etat=\"actif\"}",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
       "title": "Utilisateurs actifs",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": 0
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 4,
+        "x": 10,
+        "y": 0,
         "w": 3,
-        "x": 13,
-        "y": 0
+        "h": 4
       },
-      "id": 5,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_utilisateurs{instance=~\"$serveur\",etat=\"actif\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -291,36 +227,129 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_machines",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Machines du domaine",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "mappings": [],
-          "max": 100,
-          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Machines du domaine",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 13,
+        "y": 0,
+        "w": 3,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_machines{instance=~\"$serveur\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Cache d'entrées",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_ldap_cache_taux{instance=~\"$serveur\",cache=\"entrees\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}} — {{base}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "red",
-                "value": 0
+                "value": null
               },
               {
                 "color": "yellow",
@@ -331,24 +360,38 @@
                 "value": 95
               }
             ]
-          },
-          "unit": "percent"
+          }
         },
         "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Dernière collecte",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 4,
+        "x": 20,
+        "y": 0,
         "w": 4,
-        "x": 16,
-        "y": 0
+        "h": 4
       },
-      "id": 6,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "time() - freeipa_collecte_timestamp{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -356,34 +399,20 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_taux{cache=\"entrees\"}",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Cache d'entrées",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
+          "unit": "s",
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": 0
+                "value": null
               },
               {
                 "color": "yellow",
@@ -394,24 +423,38 @@
                 "value": 600
               }
             ]
-          },
-          "unit": "s"
+          }
         },
         "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "État des services",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 0
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 5
       },
-      "id": 7,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_service_actif{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — {{composant}}",
+          "instant": true
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -419,42 +462,28 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "time() - freeipa_collecte_timestamp",
-          "format": "time_series",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Dernière collecte",
-      "type": "stat"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
           "mappings": [
             {
+              "type": "value",
               "options": {
                 "0": {
+                  "text": "ARRÊTÉ",
                   "color": "red",
-                  "index": 0,
-                  "text": "ARRÊTÉ"
+                  "index": 0
                 },
                 "1": {
+                  "text": "en marche",
                   "color": "green",
-                  "index": 1,
-                  "text": "en marche"
+                  "index": 1
                 }
-              },
-              "type": "value"
+              }
             }
           ],
           "thresholds": {
@@ -462,7 +491,7 @@
             "steps": [
               {
                 "color": "red",
-                "value": 0
+                "value": null
               },
               {
                 "color": "green",
@@ -472,548 +501,383 @@
           }
         },
         "overrides": []
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 24,
-        "x": 0,
-        "y": 4
-      },
-      "id": 8,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "horizontal",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "value_and_name",
-        "wideLayout": true
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_service_actif",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "{{composant}}",
-          "refId": "A"
-        }
-      ],
-      "title": "État des services",
-      "type": "stat"
+      }
     },
     {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 9
-      },
-      "id": 9,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "sum by (type) (rate(freeipa_kerberos_requetes_total[5m]))",
-          "format": "time_series",
-          "legendFormat": "{{type}}",
-          "refId": "A"
-        }
-      ],
+      "type": "timeseries",
       "title": "Kerberos — débit des requêtes",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 9
-      },
-      "id": 10,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "sum(rate(freeipa_kerberos_echecs_total[5m])) * 60",
-          "format": "time_series",
-          "legendFormat": "refus/min",
-          "refId": "A"
-        }
-      ],
-      "title": "Kerberos — refus",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
         "x": 0,
-        "y": 17
+        "y": 9,
+        "w": 12,
+        "h": 8
       },
-      "id": 11,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (instance, type) (rate(freeipa_kerberos_requetes_total{instance=~\"$serveur\"}[5m]))",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — {{type}}"
+        }
+      ],
       "options": {
         "legend": {
-          "calcs": [],
+          "showLegend": true,
           "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "hideZeros": false,
           "mode": "multi",
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.4.0",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Kerberos — refus",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
       "targets": [
         {
-          "datasource": "prometheus",
-          "expr": "freeipa_temps_reponse_secondes",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (instance) (rate(freeipa_kerberos_echecs_total{instance=~\"$serveur\"}[5m])) * 60",
+          "refId": "A",
           "format": "time_series",
-          "legendFormat": "{{interface}}",
-          "refId": "A"
+          "legendFormat": "{{instance}} — refus/min"
         }
       ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
       "title": "Temps de réponse par interface",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 8,
+        "x": 0,
+        "y": 17,
         "w": 8,
-        "x": 8,
-        "y": 17
+        "h": 8
       },
-      "id": 12,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_temps_reponse_secondes{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — {{interface}}"
+        }
+      ],
       "options": {
         "legend": {
-          "calcs": [],
+          "showLegend": true,
           "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "hideZeros": false,
           "mode": "multi",
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_taux",
-          "format": "time_series",
-          "legendFormat": "{{cache}}",
-          "refId": "A"
-        }
-      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
       "title": "Taux de succès des caches",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "ops"
-        },
-        "overrides": []
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 8,
+        "x": 8,
+        "y": 17,
         "w": 8,
-        "x": 16,
-        "y": 17
+        "h": 8
       },
-      "id": 13,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_ldap_cache_taux{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — {{cache}}"
+        }
+      ],
       "options": {
         "legend": {
-          "calcs": [],
+          "showLegend": true,
           "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "placement": "bottom"
         },
         "tooltip": {
-          "hideZeros": false,
           "mode": "multi",
           "sort": "desc"
         }
       },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "sum by (portee) (rate(freeipa_ldap_recherches_total[5m]))",
-          "format": "time_series",
-          "legendFormat": "recherches {{portee}}",
-          "refId": "A"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "sum by (mode) (rate(freeipa_ldap_liens_total[5m]))",
-          "format": "time_series",
-          "legendFormat": "liens {{mode}}",
-          "refId": "B"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "rate(freeipa_ldap_erreurs_total[5m])",
-          "format": "time_series",
-          "legendFormat": "erreurs",
-          "refId": "C"
-        }
-      ],
-      "title": "Activité de l'annuaire",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
           "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "footer": {
-              "reducers": []
-            },
-            "inspect": false
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Activité de l'annuaire",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 17,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
           },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "expr": "sum by (instance, portee) (rate(freeipa_ldap_recherches_total{instance=~\"$serveur\"}[5m]))",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — recherches {{portee}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (instance, mode) (rate(freeipa_ldap_liens_total{instance=~\"$serveur\"}[5m]))",
+          "refId": "B",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — liens {{mode}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "rate(freeipa_ldap_erreurs_total{instance=~\"$serveur\"}[5m])",
+          "refId": "C",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — erreurs"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Connexions ouvertes par le parc",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 14,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "label_join(freeipa_connexions_ouvertes{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"identite\", \"ip\")",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_connexion_duree_max_secondes{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"identite\", \"ip\"))",
+          "refId": "B",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_connexion_operations{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"identite\", \"ip\"))",
+          "refId": "C",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "cle",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "cle": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true,
+              "host": true,
+              "pod": true,
+              "container": true,
+              "prometheus": true,
+              "prometheus_replica": true
+            },
+            "renameByName": {
+              "Value #A": "Connexions",
+              "Value #B": "Âge max (s)",
+              "Value #C": "Opérations",
+              "instance": "Serveur",
+              "identite": "Identité",
+              "ip": "Adresse"
+            },
+            "indexByName": {
+              "instance": 0,
+              "identite": 1,
+              "ip": 2
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
               {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
+                "field": "Connexions",
+                "desc": true
               }
             ]
           }
-        },
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
         "overrides": [
           {
             "matcher": {
@@ -1032,303 +896,231 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Connexions par identité",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 10,
-        "w": 14,
-        "x": 0,
-        "y": 25
+        "x": 14,
+        "y": 25,
+        "w": 10,
+        "h": 10
       },
-      "id": 14,
-      "options": {
-        "cellHeight": "sm",
-        "showHeader": true
-      },
-      "pluginVersion": "12.4.0",
       "targets": [
         {
-          "datasource": "prometheus",
-          "expr": "freeipa_connexions_ouvertes",
-          "format": "table",
-          "instant": true,
-          "refId": "A"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_connexion_duree_max_secondes",
-          "format": "table",
-          "instant": true,
-          "refId": "B"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_connexion_operations",
-          "format": "table",
-          "instant": true,
-          "refId": "C"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_connexions_ouvertes{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — {{identite}}"
         }
       ],
-      "title": "Connexions ouvertes par le parc",
-      "transformations": [
-        {
-          "id": "joinByField",
-          "options": {
-            "byField": "identite",
-            "mode": "outer"
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 25,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
           }
         },
+        "overrides": []
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Contenu du domaine",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_utilisateurs{instance=~\"$serveur\",etat=\"actif\"})",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "utilisateurs",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_groupes{instance=~\"$serveur\"})",
+          "refId": "B",
+          "format": "time_series",
+          "legendFormat": "groupes",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_machines{instance=~\"$serveur\"})",
+          "refId": "C",
+          "format": "time_series",
+          "legendFormat": "machines",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_groupes_machines{instance=~\"$serveur\"})",
+          "refId": "D",
+          "format": "time_series",
+          "legendFormat": "groupes de machines",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_services_enregistres{instance=~\"$serveur\"})",
+          "refId": "E",
+          "format": "time_series",
+          "legendFormat": "services",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_regles_hbac{instance=~\"$serveur\"})",
+          "refId": "F",
+          "format": "time_series",
+          "legendFormat": "règles HBAC",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_regles_sudo{instance=~\"$serveur\"})",
+          "refId": "G",
+          "format": "time_series",
+          "legendFormat": "règles sudo",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_zones_dns{instance=~\"$serveur\"})",
+          "refId": "H",
+          "format": "time_series",
+          "legendFormat": "zones DNS",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Certificats",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 35,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "(freeipa_certificat_expiration_timestamp{instance=~\"$serveur\"} - time()) / 86400",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
         {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
-              "Time 1": true,
-              "Time 2": true,
-              "Time 3": true,
               "__name__": true,
-              "__name__ 1": true,
-              "__name__ 2": true,
-              "__name__ 3": true,
               "endpoint": true,
-              "endpoint 1": true,
-              "endpoint 2": true,
-              "endpoint 3": true,
-              "host": true,
-              "host 1": true,
-              "host 2": true,
-              "host 3": true,
-              "instance": true,
-              "instance 1": true,
-              "instance 2": true,
-              "instance 3": true,
-              "ip 2": true,
-              "ip 3": true,
               "job": true,
-              "job 1": true,
-              "job 2": true,
-              "job 3": true,
               "namespace": true,
-              "namespace 1": true,
-              "namespace 2": true,
-              "namespace 3": true,
               "service": true,
-              "service 1": true,
-              "service 2": true,
-              "service 3": true
+              "host": true,
+              "cle": true,
+              "cle 1": true,
+              "cle 2": true,
+              "cle 3": true,
+              "cle 4": true,
+              "cle 5": true
             },
             "renameByName": {
-              "Value #A": "Connexions",
-              "Value #B": "Âge max (s)",
-              "Value #C": "Opérations",
-              "identite": "Identité",
-              "ip": "Adresse",
-              "ip 1": "Adresse"
+              "certificat": "Certificat",
+              "Value": "Jours restants",
+              "instance": "Serveur"
             }
           }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "fields": {},
-            "sort": [
-              {
-                "desc": true,
-                "field": "Connexions"
-              }
-            ]
-          }
         }
       ],
-      "type": "table"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 25,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "showValues": false,
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "normal"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 10,
-        "w": 10,
-        "x": 14,
-        "y": 25
-      },
-      "id": 15,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "pluginVersion": "12.4.0",
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_connexions_ouvertes",
-          "format": "time_series",
-          "legendFormat": "{{identite}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Connexions par identité",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 14,
-        "x": 0,
-        "y": 35
-      },
-      "id": 16,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "orientation": "horizontal"
-      },
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_utilisateurs{etat=\"actif\"}",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "utilisateurs",
-          "refId": "A"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_groupes",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "groupes",
-          "refId": "B"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_machines",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "machines",
-          "refId": "C"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_groupes_machines",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "groupes de machines",
-          "refId": "D"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_services_enregistres",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "services",
-          "refId": "E"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_regles_hbac",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "règles HBAC",
-          "refId": "F"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_regles_sudo",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "règles sudo",
-          "refId": "G"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_zones_dns",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "zones DNS",
-          "refId": "H"
-        }
-      ],
-      "title": "Contenu du domaine",
-      "type": "barchart"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
           "decimals": 0
@@ -1352,7 +1144,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "red"
+                      "color": "red",
+                      "value": null
                     },
                     {
                       "color": "orange",
@@ -1368,52 +1161,57 @@
             ]
           }
         ]
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 10,
-        "x": 14,
-        "y": 35
-      },
-      "id": 17,
-      "options": {},
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "(freeipa_certificat_expiration_timestamp - time()) / 86400",
-          "format": "table",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Certificats",
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "endpoint": true,
-              "host": true,
-              "instance": true,
-              "job": true,
-              "namespace": true,
-              "service": true
-            },
-            "renameByName": {
-              "Value": "Jours restants",
-              "certificat": "Certificat"
-            }
-          }
-        }
-      ],
-      "type": "table"
+      }
     },
     {
-      "datasource": "prometheus",
+      "type": "timeseries",
+      "title": "Opérations LDAP et débit d'octets",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 24,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "rate(freeipa_ldap_operations_initiees_total{instance=~\"$serveur\"}[5m])",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — opérations/s"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "rate(freeipa_ldap_octets_envoyes_total{instance=~\"$serveur\"}[5m])",
+          "refId": "B",
+          "format": "time_series",
+          "legendFormat": "{{instance}} — octets/s"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "custom": {
             "fillOpacity": 10,
             "lineWidth": 2,
@@ -1421,107 +1219,61 @@
             "stacking": {
               "mode": "none"
             }
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 16,
-        "x": 8,
-        "y": 44
-      },
-      "id": 18,
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "rate(freeipa_ldap_operations_initiees_total[5m])",
-          "format": "time_series",
-          "legendFormat": "opérations/s",
-          "refId": "A"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "rate(freeipa_ldap_octets_envoyes_total[5m])",
-          "format": "time_series",
-          "legendFormat": "octets/s",
-          "refId": "B"
-        }
-      ],
-      "title": "Opérations LDAP et débit d'octets",
-      "type": "timeseries"
-    },
-    {
-      "datasource": "prometheus",
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 10,
-        "x": 0,
-        "y": 48
-      },
-      "id": 19,
-      "options": {},
-      "targets": [
-        {
-          "datasource": "prometheus",
-          "expr": "count by (hote) (katello_errata_installables) unless on(hote) label_replace(freeipa_machine, \"hote\", \"$1\", \"machine\", \"(.*)\")",
-          "format": "table",
-          "instant": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Machines gérées par Katello mais absentes de FreeIPA",
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true,
-              "__name__": true,
-              "endpoint": true,
-              "host": true,
-              "instance": true,
-              "job": true,
-              "namespace": true,
-              "service": true
-            },
-            "renameByName": {
-              "hote": "Machine hors domaine"
-            }
           }
-        }
-      ],
-      "type": "table"
+        },
+        "overrides": []
+      }
     },
     {
-      "datasource": "prometheus",
+      "type": "bargauge",
+      "title": "Caches — occupation face au plafond",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "100 * freeipa_ldap_cache_occupation_octets{instance=~\"$serveur\"} / freeipa_ldap_cache_plafond_octets{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} / {{base}} / {{cache}}",
+          "instant": true
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showUnfilled": true
+      },
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "max": 100,
+          "unit": "percent",
           "min": 0,
+          "max": 100,
+          "decimals": 1,
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green"
+                "color": "green",
+                "value": null
               },
               {
                 "color": "yellow",
@@ -1532,45 +1284,108 @@
                 "value": 95
               }
             ]
-          },
-          "unit": "percent"
+          }
         },
         "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Caches de l'annuaire, en détail",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 8,
+        "x": 0,
+        "y": 56,
         "w": 14,
-        "x": 10,
-        "y": 48
-      },
-      "id": 20,
-      "options": {
-        "displayMode": "gradient",
-        "orientation": "horizontal",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": true
+        "h": 9
       },
       "targets": [
         {
-          "datasource": "prometheus",
-          "expr": "100 * freeipa_ldap_cache_occupation_octets / freeipa_ldap_cache_plafond_octets",
-          "format": "time_series",
-          "instant": true,
-          "legendFormat": "{{base}} / {{cache}}",
-          "refId": "A"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "label_join(freeipa_ldap_cache_occupation_octets{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"base\", \"cache\")",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_ldap_cache_plafond_octets{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"base\", \"cache\"))",
+          "refId": "B",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_ldap_cache_entrees{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"base\", \"cache\"))",
+          "refId": "C",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_ldap_cache_taux{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"base\", \"cache\"))",
+          "refId": "D",
+          "format": "table",
+          "instant": true
         }
       ],
-      "title": "Caches — occupation face au plafond",
-      "type": "bargauge"
-    },
-    {
-      "datasource": "prometheus",
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "cle",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "cle": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true,
+              "host": true,
+              "pod": true,
+              "container": true,
+              "prometheus": true,
+              "prometheus_replica": true
+            },
+            "renameByName": {
+              "Value #A": "Occupé",
+              "Value #B": "Plafond",
+              "Value #C": "Entrées",
+              "Value #D": "Taux",
+              "instance": "Serveur",
+              "base": "Base",
+              "cache": "Cache"
+            },
+            "indexByName": {
+              "instance": 0,
+              "base": 1,
+              "cache": 2
+            }
+          }
+        }
+      ],
       "fieldConfig": {
         "defaults": {},
         "overrides": [
@@ -1608,7 +1423,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "red"
+                      "color": "red",
+                      "value": null
                     },
                     {
                       "color": "yellow",
@@ -1624,51 +1440,399 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Efficacité des caches dans le temps",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 9,
-        "w": 14,
-        "x": 0,
-        "y": 56
+        "x": 14,
+        "y": 56,
+        "w": 10,
+        "h": 9
       },
-      "id": 21,
-      "options": {},
       "targets": [
         {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_occupation_octets",
-          "format": "table",
-          "instant": true,
-          "refId": "A"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_plafond_octets",
-          "format": "table",
-          "instant": true,
-          "refId": "B"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_entrees",
-          "format": "table",
-          "instant": true,
-          "refId": "C"
-        },
-        {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_taux",
-          "format": "table",
-          "instant": true,
-          "refId": "D"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_ldap_cache_taux{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "legendFormat": "{{instance}} / {{base}} / {{cache}}"
         }
       ],
-      "title": "Caches de l'annuaire, en détail",
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Réplication — accords sortants",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 65,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_replication_accords{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Accords en échec",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 65,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "count(freeipa_replication_accord_etat{instance=~\"$serveur\"} == 0) or vector(0)",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Entrées en conflit",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 65,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum(freeipa_replication_conflits{instance=~\"$serveur\"}) or vector(0)",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Écart d'utilisateurs entre serveurs",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 65,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_utilisateurs{instance=~\"$serveur\",etat=\"actif\"}) - min by (job) (freeipa_utilisateurs{instance=~\"$serveur\",etat=\"actif\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Retard de convergence le plus fort",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 65,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max(max by (suffixe, replica) (freeipa_replication_ruv_timestamp{instance=~\"$serveur\"})\n- on(suffixe, replica) group_right()\nfreeipa_replication_ruv_timestamp{instance=~\"$serveur\"}) or vector(0)",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 300
+              },
+              {
+                "color": "red",
+                "value": 900
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Réplication — état des accords",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "label_join(freeipa_replication_accord_etat{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"accord\")",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(time() - freeipa_replication_accord_derniere_maj_timestamp{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"accord\"))",
+          "refId": "B",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum by (cle) (label_join(freeipa_replication_accord_changements_envoyes_total{instance=~\"$serveur\"}, \"cle\", \" · \", \"instance\", \"accord\"))",
+          "refId": "C",
+          "format": "table",
+          "instant": true
+        }
+      ],
       "transformations": [
         {
           "id": "joinByField",
           "options": {
-            "byField": "base",
+            "byField": "cle",
             "mode": "outer"
           }
         },
@@ -1677,85 +1841,128 @@
           "options": {
             "excludeByName": {
               "Time": true,
-              "Time 1": true,
-              "Time 2": true,
-              "Time 3": true,
-              "Time 4": true,
+              "cle": true,
               "__name__": true,
-              "__name__ 1": true,
-              "__name__ 2": true,
-              "__name__ 3": true,
-              "__name__ 4": true,
-              "cache 2": true,
-              "cache 3": true,
-              "cache 4": true,
-              "endpoint": true,
-              "endpoint 1": true,
-              "endpoint 2": true,
-              "endpoint 3": true,
-              "endpoint 4": true,
-              "host": true,
-              "host 1": true,
-              "host 2": true,
-              "host 3": true,
-              "host 4": true,
-              "instance": true,
-              "instance 1": true,
-              "instance 2": true,
-              "instance 3": true,
-              "instance 4": true,
               "job": true,
-              "job 1": true,
-              "job 2": true,
-              "job 3": true,
-              "job 4": true,
+              "endpoint": true,
               "namespace": true,
-              "namespace 1": true,
-              "namespace 2": true,
-              "namespace 3": true,
-              "namespace 4": true,
               "service": true,
-              "service 1": true,
-              "service 2": true,
-              "service 3": true,
-              "service 4": true
+              "host": true,
+              "pod": true,
+              "container": true,
+              "prometheus": true,
+              "prometheus_replica": true,
+              "suffixe": true
             },
             "renameByName": {
-              "Value #A": "Occupé",
-              "Value #B": "Plafond",
-              "Value #C": "Entrées",
-              "Value #D": "Taux",
-              "base": "Base",
-              "cache": "Cache",
-              "cache 1": "Cache"
+              "Value #A": "État",
+              "Value #B": "Âge de la dernière maj (s)",
+              "Value #C": "Changements envoyés",
+              "instance": "Serveur",
+              "accord": "Accord",
+              "pair": "Pair"
+            },
+            "indexByName": {
+              "instance": 0,
+              "accord": 1
             }
           }
         }
       ],
-      "type": "table"
-    },
-    {
-      "datasource": "prometheus",
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "fillOpacity": 10,
-            "lineWidth": 2,
-            "showPoints": "never"
-          },
-          "max": 100,
-          "min": 0,
-          "unit": "percent"
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "État"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "en échec",
+                        "color": "red",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "indéterminé",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "sain",
+                        "color": "green",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Âge de la dernière maj (s)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Retard de convergence par serveur",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
       },
       "gridPos": {
-        "h": 9,
-        "w": 10,
         "x": 14,
-        "y": 56
+        "y": 69,
+        "w": 10,
+        "h": 9
       },
-      "id": 22,
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (suffixe, replica) (freeipa_replication_ruv_timestamp{instance=~\"$serveur\"})\n- on(suffixe, replica) group_right()\nfreeipa_replication_ruv_timestamp{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": false,
+          "legendFormat": "{{instance}} ← réplica {{replica}}"
+        }
+      ],
       "options": {
         "legend": {
           "displayMode": "list",
@@ -1767,38 +1974,829 @@
           "sort": "desc"
         }
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Journal d'audit",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 5,
+        "h": 4
+      },
       "targets": [
         {
-          "datasource": "prometheus",
-          "expr": "freeipa_ldap_cache_taux",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_audit_journal_actif{instance=~\"$serveur\"}",
+          "refId": "A",
           "format": "time_series",
-          "legendFormat": "{{base}} / {{cache}}",
-          "refId": "A"
+          "instant": true,
+          "legendFormat": "{{instance}}"
         }
       ],
-      "title": "Efficacité des caches dans le temps",
-      "type": "timeseries"
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "éteint",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "actif",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Format du journal",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 78,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "freeipa_audit_format_reconnu{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "illisible",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "lu",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Entrées suivies",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 78,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job) (freeipa_entrees_suivies{instance=~\"$serveur\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Dernière main humaine",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 78,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "time() - max by (job, auteur) (freeipa_derniere_modification_timestamp{instance=~\"$serveur\",genre=\"compte\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{auteur}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Écritures refusées",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 78,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "sum(freeipa_audit_echecs_total{instance=~\"$serveur\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Dernières écritures dans l'annuaire",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 82,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "time() - max by (job, auteur, genre, entree, branche) (freeipa_modification_recente_timestamp{instance=~\"$serveur\"})",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true
+            },
+            "renameByName": {
+              "auteur": "Auteur",
+              "genre": "Genre",
+              "entree": "Entrée",
+              "branche": "Branche",
+              "Value": "Il y a"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Il y a",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Il y a"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Qui a écrit dans l'annuaire",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 82,
+        "w": 10,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job, auteur, genre) (freeipa_entrees_modifiees{instance=~\"$serveur\"})",
+          "refId": "A",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{auteur}} · modifiées"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (job, auteur, genre) (freeipa_entrees_creees{instance=~\"$serveur\"})",
+          "refId": "B",
+          "format": "time_series",
+          "instant": true,
+          "legendFormat": "{{auteur}} · créées"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Écritures tracées par le journal d'audit",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 91,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "refId": "A",
+          "format": "time_series",
+          "expr": "sum by (instance, genre, operation) (rate(freeipa_audit_ecritures_total{instance=~\"$serveur\"}[$__rate_interval]))",
+          "legendFormat": "{{instance}} · {{genre}} · {{operation}}"
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Attributs touchés",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 91,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "topk(15, sum by (instance, attribut, operation) (freeipa_audit_attributs_total{instance=~\"$serveur\"}))",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true
+            },
+            "renameByName": {
+              "attribut": "Attribut",
+              "operation": "Opération",
+              "Value": "Écritures",
+              "instance": "Serveur"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Écritures",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "Qui a modifié quoi — journal d'audit",
+      "description": "Les dernières écritures tracées par 389-DS : l'auteur, l'entrée touchée, son genre, et l'attribut qu'il a changé. « Membres » ne porte que des identités d'appartenance.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 99,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "time() - freeipa_audit_ecriture_recente_timestamp{instance=~\"$serveur\"}",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true
+            },
+            "renameByName": {
+              "auteur": "Auteur",
+              "genre": "Genre",
+              "objet": "Genre d'objet",
+              "entree": "Entrée",
+              "operation": "Opération",
+              "attributs": "Attributs",
+              "membres": "Membres",
+              "instance": "Serveur",
+              "Value": "Il y a"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Il y a",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Il y a"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "title": "Qui écrit quoi, par genre d'objet",
+      "description": "Cumul depuis le premier passage de l'exportateur. Le panneau voisin en donne le détail nommé, borné aux dernières écritures.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 109,
+        "w": 14,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "topk(25, sum by (instance, auteur, genre, objet, operation) (freeipa_audit_ecritures_total{instance=~\"$serveur\"}))",
+          "refId": "A",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "endpoint": true,
+              "namespace": true,
+              "service": true
+            },
+            "renameByName": {
+              "auteur": "Auteur",
+              "genre": "Genre",
+              "objet": "Genre d'objet",
+              "operation": "Opération",
+              "instance": "Serveur",
+              "Value": "Écritures"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Écritures",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Taille du journal d'audit",
+      "description": "389-DS le plafonne : passé la limite il tourne, et les écritures les plus anciennes ne sont plus consultables.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 109,
+        "w": 10,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (instance) (freeipa_audit_journal_octets{instance=~\"$serveur\"})",
+          "refId": "A",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Refus tracés par 389-DS",
+      "description": "Les écritures refusées ne sont journalisées que si nsslapd-auditfaillog-logging-enabled est à « on » et écrit dans le journal lu ici. Sinon « zéro refus » ne veut rien dire.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 113,
+        "w": 10,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "expr": "max by (instance) (freeipa_audit_journal_echecs_actif{instance=~\"$serveur\"})",
+          "refId": "A",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "non tracés",
+                  "color": "orange",
+                  "index": 0
+                },
+                "1": {
+                  "text": "tracés",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
     }
   ],
-  "preload": false,
-  "refresh": "1m",
-  "schemaVersion": 42,
-  "tags": [
-    "freeipa",
-    "identite",
-    "parc"
-  ],
   "templating": {
-    "list": []
-  },
-  "time": {
-    "from": "now-6h",
-    "to": "now"
-  },
-  "timepicker": {},
-  "timezone": "browser",
-  "title": "FreeIPA — identité, annuaire et Kerberos",
-  "uid": "freeipa",
-  "version": 8,
-  "weekStart": ""
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Source de donnees",
+        "multi": false,
+        "name": "source",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
+      {
+        "name": "serveur",
+        "label": "Serveur",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${source}"
+        },
+        "definition": "label_values(freeipa_collecte_reussie, instance)",
+        "query": "label_values(freeipa_collecte_reussie, instance)",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  }
 }
