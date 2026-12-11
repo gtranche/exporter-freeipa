@@ -98,19 +98,33 @@ COMPTES_SERVIS="root node_exporter node-exporter prometheus"
 MOTIF_NODE_EXPORTER='(^|/)(prometheus-)?node[-_]exporter( |$)'
 RACINE_PROC="${RACINE_PROC:-/proc}"
 
-pids_node_exporter() { pgrep -f "$MOTIF_NODE_EXPORTER" 2>/dev/null || true; }
+# Juge par l executable, argv[0] : « vi /etc/sysconfig/node_exporter » n en est pas un.
+pids_node_exporter() {
+    local pid executable
+    for pid in $(pgrep -f "$MOTIF_NODE_EXPORTER" 2>/dev/null || true); do
+        executable=$(tr '\0' '\n' 2>/dev/null < "$RACINE_PROC/$pid/cmdline" | head -1)
+        case "${executable##*/}" in
+            node_exporter|node-exporter|prometheus-node-exporter|prometheus-node_exporter) printf '%s\n' "$pid" ;;
+        esac
+    done
+}
 
-repertoire_servi() {
-    local pid attendu mot proprietaire
+# Sans ce filtre, tout usager pourrait nommer un processus node_exporter, et
+# designer le repertoire ou root ecrira ou la commande qu on lui conseille.
+pids_privilegies() {
+    local pid proprietaire
     for pid in $(pids_node_exporter); do
-        [ -r "$RACINE_PROC/$pid/cmdline" ] || continue
-        # Sans ce filtre, tout usager pourrait nommer un processus node_exporter
-        # et designer le repertoire ou root ecrira.
         proprietaire=$(stat -c %U "$RACINE_PROC/$pid" 2>/dev/null || echo inconnu)
         case " $COMPTES_SERVIS " in
-            *" $proprietaire "*) ;;
-            *) dit "node_exporter de $proprietaire ignore : compte non privilegie." >&2; continue ;;
+            *" $proprietaire "*) printf '%s\n' "$pid" ;;
+            *) dit "node_exporter de $proprietaire ignore : compte non privilegie." >&2 ;;
         esac
+    done
+}
+
+repertoire_servi() {
+    local pid attendu mot
+    for pid in $(pids_privilegies); do
         attendu=0
         while IFS= read -r mot; do
             if [ "$attendu" = 1 ]; then printf '%s\n' "$mot"; return 0; fi
@@ -124,6 +138,46 @@ repertoire_servi() {
 }
 
 node_exporter_tourne() { [ -n "$(pids_node_exporter)" ]; }
+
+# Ou ajouter le drapeau au node_exporter en service, sans toucher a son port :
+# la variable que lit son ExecStart si un EnvironmentFile la definit, sinon une
+# surcharge systemd qui reprend sa commande en cours.
+conseil_textfile() {
+    local pid unite commande ecoute argv variable fichier f
+    local drapeau="--collector.textfile.directory=$TEXTFILE_DEFAUT"
+    pid=$(pids_privilegies 2>/dev/null | head -1)
+    [ -n "$pid" ] || return 1
+    commande=$(tr '\0' ' ' < "$RACINE_PROC/$pid/cmdline")
+    commande=${commande% }
+    ecoute=$(printf '%s\n' "$commande" | tr ' ' '\n' | sed -n 's/^--web\.listen-address=//p' | head -1)
+    unite=$(sed -n 's#^.*/\([^/]*\.service\)$#\1#p' "$RACINE_PROC/$pid/cgroup" 2>/dev/null | head -1)
+
+    if [ -z "$unite" ] || ! present systemctl; then
+        dit "ajouter $drapeau a la commande de node_exporter, puis le relancer :"
+        dit "  $commande $drapeau"
+    else
+        argv=$(systemctl show -p ExecStart "$unite" 2>/dev/null | sed -n 's/^.*argv\[\]=\([^;]*\) ;.*$/\1/p' | head -1)
+        variable=$(printf '%s\n' "$argv" | grep -oE '\$\{?[A-Za-z_][A-Za-z0-9_]*' | head -1 | tr -d '${')
+        fichier=""
+        if [ -n "$variable" ]; then
+            for f in $(systemctl show -p EnvironmentFiles "$unite" 2>/dev/null \
+                       | sed -n 's/^EnvironmentFiles=\([^ ]*\).*$/\1/p'); do
+                grep -qE "^[[:space:]]*(export[[:space:]]+)?$variable=" "$RACINE$f" 2>/dev/null && { fichier=$f; break; }
+            done
+        fi
+        if [ -n "$fichier" ]; then
+            dit "node_exporter est l unite $unite ; son ExecStart lit \$$variable, defini dans $fichier."
+            dit "ajouter $drapeau a $variable= dans $fichier, puis : systemctl restart $unite"
+        else
+            dit "node_exporter est l unite $unite. systemctl edit $unite, et y ecrire :"
+            dit "  [Service]"
+            dit "  ExecStart="
+            dit "  ExecStart=$commande $drapeau"
+            dit "puis : systemctl restart $unite"
+        fi
+    fi
+    dit "le port ne change pas (${ecoute:-:9100, le defaut}) : le drapeau ne touche pas --web.listen-address."
+}
 
 poser_fichier() {
     local source=$1 cible=$2 mode=$3
@@ -212,7 +266,8 @@ collecter() {
         exit 2
     fi
     if ! repertoire_servi >/dev/null; then
-        dit "ATTENTION : node_exporter tourne sans --collector.textfile.directory. Le fichier est ecrit, personne ne le lit : ajouter --collector.textfile.directory=$textfile a son unite, puis la relancer."
+        dit "ATTENTION : node_exporter tourne sans --collector.textfile.directory. Le fichier est ecrit, personne ne le lit."
+        conseil_textfile || true
         exit 2
     fi
     dit "en place : node_exporter servira ces series a son prochain scrape."
@@ -353,9 +408,12 @@ verifier() {
             "l installer et le lancer avec --collector.textfile.directory=$TEXTFILE_DEFAUT"
     elif servi=$(repertoire_servi 2>/dev/null); then
         verdict PASS "node_exporter" "sert $servi"
+    elif ligne=$(conseil_textfile); then
+        verdict FAIL "node_exporter" "tourne sans --collector.textfile.directory : le fichier ne serait pas lu"
+        printf '%s\n' "$ligne" | sed 's/^/      -> /' | tee -a "$RAPPORT"
     else
-        verdict FAIL "node_exporter" "tourne sans --collector.textfile.directory, ou sous un compte non privilegie" \
-            "ajouter --collector.textfile.directory=$TEXTFILE_DEFAUT a son unite, puis la relancer"
+        verdict FAIL "node_exporter" "ne tourne que sous un compte non privilegie" \
+            "le lancer sous root, node_exporter, node-exporter ou prometheus"
     fi
     servi=${servi:-$TEXTFILE_DEFAUT}
     [ -d "$RACINE$servi" ] \

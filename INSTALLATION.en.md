@@ -51,6 +51,14 @@ replication lag or a diverging domain shows.
   `node_exporter` or `prometheus`. Without that flag the metrics file would be
   written and never read.
 
+A `node_exporter` already in place is the expected case: nothing replaces it,
+nothing touches its unit or its port. If it runs without the flag, `--verifier`
+says where to add it, read on the machine: the variable of its
+`EnvironmentFile` that its `ExecStart` reads and the file that defines it,
+otherwise the `systemctl edit` override that repeats its running command. The
+flag does not touch `--web.listen-address`: the port stays today's, usually
+9100.
+
 Nothing listens on the network: only `node_exporter`'s already open port is used.
 
 ## 1. Build the archive (workstation)
@@ -62,15 +70,15 @@ From a clone of the repository, at a clean commit:
 The result lands in `dist/`: `exporter-freeipa-<version>.tar.gz` and its
 `.sha256`. Two builds of the same commit are byte-identical. The script refuses
 a modified tree; `--brouillon` accepts one for a trial, and the version says so
-(`1.0.0+brouillon`).
+(`1.0.1+brouillon`).
 
 ## 2. Carry and check the archive (on the server)
 
 Copy both files to the server, then:
 
-    sha256sum -c exporter-freeipa-1.0.0.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.0.tar.gz
-    cd exporter-freeipa-1.0.0
+    sha256sum -c exporter-freeipa-1.0.1.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.1.tar.gz
+    cd exporter-freeipa-1.0.1
 
 `installer.sh` then checks every file against `SHA256SUMS` again, and installs
 nothing if any of them changed.
@@ -105,7 +113,7 @@ again with nothing changed, it rewrites nothing.
 |---|---|
 | 0 | everything is in place |
 | 1 | refused: altered package, not a FreeIPA server, missing tool, not root |
-| 2 | installed, but `node_exporter` will not serve the file: see the message |
+| 2 | installed, but `node_exporter` will not serve the file: the message says where to add the flag |
 
 Install one server, check it (step 5), then move to the next.
 

@@ -162,7 +162,8 @@ collecte et annonce combien de séries en sont sorties.
 
 Surtout, il lit la ligne de commande de `node_exporter` pour savoir **s'il
 tourne avec `--collector.textfile.directory`**, et dans quel répertoire : sans
-ce drapeau le fichier serait écrit et personne ne le lirait. Le répertoire qu'il
+ce drapeau le fichier serait écrit et personne ne le lirait, et il dit alors où
+l'ajouter sans toucher au port. Le répertoire qu'il
 y trouve est celui qu'il emploie, inscrit dans `/etc/sysconfig/exporter-freeipa`
 s'il diffère du défaut — et ce fichier n'est jamais écrasé s'il existe déjà.
 
@@ -284,7 +285,7 @@ une table jointe sur une clé qui se répète d'un serveur à l'autre. Et ce qui
 rendrait l'import impossible ou destructeur : une entrée `__inputs` à résoudre,
 un `id` numérique qui désignerait un autre tableau.
 
-`tests/test-installer.sh` — 29 cas, joués dans une racine jetable : ce qui est
+`tests/test-installer.sh` — 35 cas, joués dans une racine jetable : ce qui est
 posé et avec quels droits, l'idempotence, le remplacement d'une version plus
 ancienne, le retrait — fichier de métriques périmé compris — la survie du
 fichier de surcharge de l'administrateur, et le refus d'une machine qui n'est

@@ -227,6 +227,84 @@ else
     echoue "$obtenu"
 fi
 
+# Le conseil quand le drapeau manque : un faux systemctl rend ExecStart et
+# EnvironmentFiles au format de « systemctl show », le faux /proc le cgroup.
+cat > "$decor/bin/systemctl" <<'EOF'
+#!/bin/sh
+[ "$1" = show ] || exit 0
+case "$3" in
+    ExecStart) printf 'ExecStart={ path=/usr/bin/node_exporter ; argv[]=%s ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\n' "$ARGV_SIMULE" ;;
+    EnvironmentFiles) [ -z "${ENV_SIMULE:-}" ] || printf 'EnvironmentFiles=%s (ignore_errors=yes)\n' "$ENV_SIMULE" ;;
+esac
+EOF
+chmod +x "$decor/bin/systemctl"
+conseil="$decor/racine"
+
+conseiller() {
+    rm -rf "$decor/proc" "$conseil"
+    mkdir -p "$decor/proc/4242" "$conseil/etc/sysconfig"
+    printf '%s ' "$1" | tr ' ' '\0' > "$decor/proc/4242/cmdline"
+    printf '0::/system.slice/node_exporter.service\n' > "$decor/proc/4242/cgroup"
+    printf 'OPTIONS="--web.listen-address=:9100"\n' > "$conseil/etc/sysconfig/node_exporter"
+    CMDLINE_SIMULEE="$1" PROPRIETAIRE_SIMULE="$2" ARGV_SIMULE="$3" ENV_SIMULE="${4:-}" \
+        RACINE_PROC="$decor/proc" PATH="$decor/bin:$PATH" \
+        "$racine/installer.sh" --racine "$conseil" --verifier --rapport "$decor/rapport-$$-$RANDOM.txt" 2>&1 || true
+}
+
+enonce "sans le drapeau, la verification nomme la variable et le fichier a completer"
+obtenu=$(conseiller "/usr/bin/node_exporter --web.listen-address=:9100" node_exporter \
+    '/usr/bin/node_exporter $OPTIONS' /etc/sysconfig/node_exporter)
+if printf '%s' "$obtenu" | grep -q 'OPTIONS= dans /etc/sysconfig/node_exporter, puis : systemctl restart node_exporter.service'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
+enonce "sans variable, la verification donne la surcharge qui reprend la commande en cours"
+obtenu=$(conseiller "/usr/bin/node_exporter --web.listen-address=:9100" node_exporter \
+    '/usr/bin/node_exporter --web.listen-address=:9100')
+if printf '%s' "$obtenu" | grep -q 'systemctl edit node_exporter.service' \
+   && printf '%s' "$obtenu" | grep -qxF '      ->   ExecStart=/usr/bin/node_exporter --web.listen-address=:9100 --collector.textfile.directory=/var/lib/node_exporter/textfile_collector'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
+enonce "une variable qu aucun fichier ne definit mene a la surcharge, pas a un fichier inexistant"
+obtenu=$(conseiller "/usr/bin/node_exporter" node_exporter '/usr/bin/node_exporter $ARGS' /etc/default/absent)
+if printf '%s' "$obtenu" | grep -q 'systemctl edit node_exporter.service' \
+   && ! printf '%s' "$obtenu" | grep -q '/etc/default/absent'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
+enonce "le conseil dit que le port en service ne change pas"
+obtenu=$(conseiller "/usr/bin/node_exporter --web.listen-address=:9100" root '/usr/bin/node_exporter $OPTIONS' /etc/sysconfig/node_exporter)
+if printf '%s' "$obtenu" | grep -q 'le port ne change pas (:9100)'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
+enonce "un shell root dont la commande nomme node_exporter n est pas pris pour lui"
+obtenu=$(conseiller "vi /etc/sysconfig/node_exporter" root '/usr/bin/node_exporter $OPTIONS' /etc/sysconfig/node_exporter)
+if printf '%s' "$obtenu" | grep -q 'node_exporter  .*ne tourne pas' \
+   && ! printf '%s' "$obtenu" | grep -q 'vi /etc/sysconfig/node_exporter --collector'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
+enonce "un node_exporter d un compte non privilegie ne dicte aucun conseil"
+obtenu=$(conseiller "/home/mallory/node_exporter" mallory '/home/mallory/node_exporter')
+if printf '%s' "$obtenu" | grep -q 'ne tourne que sous un compte non privilegie' \
+   && ! printf '%s' "$obtenu" | grep -q 'mallory/node_exporter --collector'; then
+    reussi
+else
+    echoue "$obtenu"
+fi
+
 # La verification prealable, jouee sur une racine qui imite un serveur FreeIPA.
 serveur="$atelier/serveur"
 verifier() { "$racine/installer.sh" --racine "$serveur" --verifier "$@"; }

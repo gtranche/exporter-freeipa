@@ -177,7 +177,8 @@ reports how many series came out of it.
 
 Above all, it reads `node_exporter`'s command line to find out **whether it runs
 with `--collector.textfile.directory`**, and into which directory: without that
-flag the file would be written and nobody would read it. The directory it finds
+flag the file would be written and nobody would read it, and it then says where
+to add the flag without touching the port. The directory it finds
 there is the one it uses, recorded in `/etc/sysconfig/exporter-freeipa` if it
 differs from the default — and that file is never overwritten if it already
 exists.
@@ -304,7 +305,7 @@ overlapping panels; and everything a second IdM server reveals — an aggregated
 series melting three servers into one, a legend that does not say which, a table
 joined on a key that repeats from one server to the next.
 
-`tests/test-installer.sh` — 29 cases, played in a throwaway root: what gets
+`tests/test-installer.sh` — 35 cases, played in a throwaway root: what gets
 installed and with which permissions, idempotence, replacing an older version,
 removal including the stale metrics file, survival of the administrator's
 override file, and the refusal of a machine that is not a FreeIPA server before

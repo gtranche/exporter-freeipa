@@ -52,6 +52,14 @@ stocké ni transmis. Et chaque serveur publiant ses propres séries sous sa prop
   `node_exporter` ou `prometheus`. Sans ce drapeau, le fichier de métriques
   serait écrit et personne ne le lirait.
 
+Un `node_exporter` déjà en place est le cas prévu : rien ne le remplace, rien
+ne touche à son unité ni à son port. S'il tourne sans le drapeau,
+`--verifier` dit où l'ajouter, lu sur la machine : la variable de son
+`EnvironmentFile` que lit son `ExecStart` et le fichier qui la définit, sinon
+la surcharge `systemctl edit` qui reprend sa commande en cours. Le drapeau ne
+touche pas `--web.listen-address` : le port reste celui d'aujourd'hui, 9100
+d'ordinaire.
+
 Rien n'écoute sur le réseau : seul le port déjà ouvert de `node_exporter` sert.
 
 ## 1. Construire l'archive (poste de travail)
@@ -63,15 +71,15 @@ Depuis un clone du dépôt, à un commit propre :
 Le résultat est dans `dist/` : `exporter-freeipa-<version>.tar.gz` et son
 `.sha256`. Deux constructions du même commit donnent la même archive à l'octet.
 Le script refuse un arbre modifié ; `--brouillon` l'accepte pour un essai, et la
-version le dit (`1.0.0+brouillon`).
+version le dit (`1.0.1+brouillon`).
 
 ## 2. Porter et vérifier l'archive (sur le serveur)
 
 Copier les deux fichiers sur le serveur, puis :
 
-    sha256sum -c exporter-freeipa-1.0.0.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.0.tar.gz
-    cd exporter-freeipa-1.0.0
+    sha256sum -c exporter-freeipa-1.0.1.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.1.tar.gz
+    cd exporter-freeipa-1.0.1
 
 `installer.sh` revérifie ensuite chaque fichier contre `SHA256SUMS`, et refuse
 de rien poser si l'un d'eux a changé.
@@ -107,7 +115,7 @@ sont sorties. Rejoué sans changement, il ne réécrit rien.
 |---|---|
 | 0 | tout est en place |
 | 1 | refus : paquet altéré, machine qui n'est pas un serveur FreeIPA, outil manquant, pas root |
-| 2 | pose faite, mais `node_exporter` ne servira pas le fichier : voir le message |
+| 2 | pose faite, mais `node_exporter` ne servira pas le fichier : le message dit où ajouter le drapeau |
 
 Poser un serveur, contrôler (étape 5), puis passer au suivant.
 
