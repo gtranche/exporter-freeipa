@@ -8,10 +8,12 @@
 # Non couvert, et volontairement : temps_de_reponse(), qui importe python-ldap
 # et lance curl sur localhost. Le mesurer hors de la machine ne prouverait rien.
 
+import ast
 import contextlib
 import importlib.util
 import io
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -1508,7 +1510,8 @@ class SondeDuJournalDAudit(unittest.TestCase):
     def test_un_compteur_ne_redescend_pas_quand_le_journal_tourne(self):
         self.ecrire(MODIFY)
         self.collecter()
-        os.remove(self.journal)
+        # 389-DS tourne en renommant : supprimer liberait l inode, que Linux redonne aussitot.
+        os.rename(self.journal, self.journal + ".1")
         self.ecrire(MODIFY, mode="w")
         s = self.collecter()
         self.assertEqual(s.valeur('freeipa_audit_ecritures_total{auteur="gtranche",'
@@ -1634,6 +1637,36 @@ class SondeDuJournalDAudit(unittest.TestCase):
         self.assertNotIn("tres-secret", s.texte)
         self.assertEqual(s.valeur('freeipa_audit_attributs_total{attribut="userpassword",'
                                   'operation="modify"}'), 1)
+
+
+class CompatibilitePython36(unittest.TestCase):
+    """RHEL 8 livre Python 3.6 : l exportateur doit y tourner tel quel."""
+
+    # Arguments de subprocess.run apparus en 3.7 : en 3.6 ils levent TypeError.
+    ARGUMENTS_37 = {"capture_output", "text"}
+
+    def setUp(self):
+        # feature_version n existe qu a partir de 3.8 ; avant, l interpreteur juge seul.
+        version = {"feature_version": (3, 6)} if sys.version_info >= (3, 8) else {}
+        with open(CHEMIN) as f:
+            self.arbre = ast.parse(f.read(), **version)
+
+    def test_la_syntaxe_de_l_exportateur_est_celle_de_python_3_6(self):
+        self.assertIsNotNone(self.arbre)
+
+    def test_aucun_appel_ne_passe_un_argument_que_python_3_6_ignore(self):
+        fautifs = [(n.lineno, k.arg) for n in ast.walk(self.arbre)
+                   if isinstance(n, ast.Call) for k in n.keywords
+                   if k.arg in self.ARGUMENTS_37]
+        self.assertEqual(fautifs, [])
+
+    def test_une_commande_rend_sa_sortie_en_texte_et_son_code_de_retour(self):
+        r = ef.executer(["sh", "-c", "printf 'été'; exit 3"], 10)
+        self.assertEqual((r.stdout, r.returncode), ("été", 3))
+
+    def test_une_commande_parle_en_c_utf8_quelle_que_soit_la_langue_du_shell(self):
+        r = ef.executer(["sh", "-c", "printf %s \"$LANG\""], 10)
+        self.assertEqual(r.stdout, "C.UTF-8")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,13 @@ CONNEXION = re.compile(r"^(\d+):(\d{14})Z:(\d+):(\d+):[^:]*:(.*):\d+:\d+:\d+:\d+
 SEPARATEUR_DN = re.compile(r"(?<!\\),")
 
 
+def executer(commande, delai):
+    """Lance une commande en C.UTF-8 et rend sa sortie decodee, comme le permet Python 3.6."""
+    return subprocess.run(commande, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          universal_newlines=True, timeout=delai,
+                          env={**os.environ, "LANG": "C.UTF-8"})
+
+
 class Annuaire:
     """Interroge 389-DS par le socket local, et connait le suffixe du domaine."""
 
@@ -83,12 +90,8 @@ class Annuaire:
         raise RuntimeError("suffixe du domaine introuvable dans le rootDSE")
 
     def _appeler(self, base, filtre, attributs, portee="base"):
-        r = subprocess.run(
-            ["ldapsearch", "-LLL", "-o", "ldif-wrap=no", "-Y", "EXTERNAL",
-             "-H", self.url, "-b", base, "-s", portee, filtre, *attributs],
-            capture_output=True, text=True, timeout=60,
-            env={**os.environ, "LANG": "C.UTF-8"},
-        )
+        r = executer(["ldapsearch", "-LLL", "-o", "ldif-wrap=no", "-Y", "EXTERNAL",
+                      "-H", self.url, "-b", base, "-s", portee, filtre, *attributs], 60)
         return r.stdout if r.returncode == 0 else ""
 
     def entree(self, dn, demandes=()):
@@ -194,8 +197,7 @@ def entier(attributs, cle, defaut=0):
 
 
 def services(registre):
-    r = subprocess.run(["ipactl", "status"], capture_output=True, text=True, timeout=120,
-                       env={**os.environ, "LANG": "C.UTF-8"})
+    r = executer(["ipactl", "status"], 120)
     registre.declarer("freeipa_service_actif", "1 si le service FreeIPA tourne.")
     actifs = total = 0
     for ligne in r.stdout.splitlines():
@@ -541,9 +543,8 @@ def temps_de_reponse(a, registre):
     for nom, cible in (("api", "https://localhost/ipa/session/json"),
                        ("interface", "https://localhost/ipa/ui/")):
         debut = time.time()
-        r = subprocess.run(["curl", "-sk", "-o", "/dev/null", "-w", "%{http_code}",
-                            "--max-time", "10", cible],
-                           capture_output=True, text=True, timeout=20)
+        r = executer(["curl", "-sk", "-o", "/dev/null", "-w", "%{http_code}",
+                      "--max-time", "10", cible], 20)
         ecoule = time.time() - debut
         if r.stdout.strip() not in ("", "000"):
             registre.ajouter("freeipa_temps_reponse_secondes", round(ecoule, 4), interface=nom)
@@ -558,8 +559,7 @@ def certificats(registre):
     for nom, chemin in chemins.items():
         if not os.path.exists(chemin):
             continue
-        r = subprocess.run(["openssl", "x509", "-in", chemin, "-noout", "-enddate"],
-                           capture_output=True, text=True, timeout=20)
+        r = executer(["openssl", "x509", "-in", chemin, "-noout", "-enddate"], 20)
         if "notAfter=" not in r.stdout:
             continue
         brut = r.stdout.strip().split("=", 1)[1]
