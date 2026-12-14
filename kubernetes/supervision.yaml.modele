@@ -101,12 +101,13 @@ spec:
         summary: 'Cache {{ $labels.base }} de {{ $labels.instance }} plein et inefficace ({{ $value }} % de succes)'
         description: 'La base est trop grande pour le cache alloue : augmenter maxentrycachesize.'
     - alert: FreeipaEchecsKerberos
-      expr: sum by (instance) (rate(freeipa_kerberos_echecs_total[15m])) * 900 > 20
+      # « autre » (mot de passe expire, service inconnu) est un bruit de fond, pas un signe d attaque.
+      expr: sum by (instance) (rate(freeipa_kerberos_echecs_total{motif!="autre"}[15m])) * 900 > 20
       for: 15m
       labels: {severity: warning}
       annotations:
         summary: '{{ $value | printf "%.0f" }} refus Kerberos sur 15 minutes sur {{ $labels.instance }}'
-        description: 'Machine desynchronisee, keytab perime, ou tentative d intrusion — les trois se ressemblent.'
+        description: 'Machine desynchronisee, keytab perime, ou essai de mots de passe — le motif sur le tableau les distingue.'
     - alert: FreeipaCertificatProche
       expr: (freeipa_certificat_expiration_timestamp - time()) / 86400 < 30
       for: 1h

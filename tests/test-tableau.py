@@ -220,6 +220,13 @@ class PlusieursServeurs(unittest.TestCase):
         expr = " ".join(panneau["targets"][0]["expr"].split())
         self.assertTrue(expr.startswith("sum by (instance, identite) ("), expr)
 
+    def test_les_refus_kerberos_sont_montres_par_motif(self):
+        # Un essai de mots de passe passe de mot_de_passe a verrouille : fondus, les deux se cachent.
+        panneau = next(p for p in self.d["panels"] if p["title"].startswith("Kerberos — refus"))
+        expr = " ".join(panneau["targets"][0]["expr"].split())
+        self.assertTrue(expr.startswith("sum by (instance, motif) ("), expr)
+        self.assertIn("{{motif}}", panneau["targets"][0]["legendFormat"])
+
     def test_une_legende_nommee_nomme_le_serveur(self):
         # Sauf si la requete a deja fondu les serveurs a dessein : l etiquette
         # instance n existe plus dans son resultat, la reclamer rendrait une

@@ -556,7 +556,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Kerberos — refus",
+      "title": "Kerberos — refus par motif (par minute)",
       "datasource": {
         "type": "prometheus",
         "uid": "${source}"
@@ -573,10 +573,10 @@
             "type": "prometheus",
             "uid": "${source}"
           },
-          "expr": "sum by (instance) (rate(freeipa_kerberos_echecs_total{instance=~\"$serveur\"}[5m])) * 60",
+          "expr": "sum by (instance, motif) (rate(freeipa_kerberos_echecs_total{instance=~\"$serveur\"}[5m])) * 60",
           "refId": "A",
           "format": "time_series",
-          "legendFormat": "{{instance}} — refus/min"
+          "legendFormat": "{{instance}} — {{motif}}"
         }
       ],
       "options": {

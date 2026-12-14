@@ -546,6 +546,28 @@ def journal_kdc():
     return JOURNAL_KDC_FICHIER
 
 
+# Statut d une requete du KDC (kdc_log.c) : « AS_REQ (n etypes {...}) adresse: STATUT: ... ».
+STATUT_KDC = re.compile(r"\b(?:AS|TGS)_REQ (?:\((?:\d+ etypes \{[^}]*\})?\) )?\S+: ([^:]+): ")
+# REFERRAL renvoie vers un royaume approuve, NEEDED_PREAUTH est la premiere etape de toute connexion.
+STATUTS_ACCORDES = frozenset(("ISSUE", "NEEDED_PREAUTH", "REFERRAL"))
+MOTIFS_DE_REFUS = {
+    "PREAUTH_FAILED": "mot_de_passe",
+    "CLIENT_NOT_FOUND": "inconnu",
+    "LOCKED_OUT": "verrouille",
+    "CLIENT LOCKED OUT": "verrouille",
+}
+MOTIF_AUTRE = "autre"
+MOTIFS = sorted(set(MOTIFS_DE_REFUS.values()) | {MOTIF_AUTRE})
+
+
+def motif_de_refus(ligne):
+    """Rend le motif d une requete refusee, None si elle a ete accordee."""
+    trouve = STATUT_KDC.search(ligne)
+    if not trouve or trouve.group(1) in STATUTS_ACCORDES:
+        return None
+    return MOTIFS_DE_REFUS.get(trouve.group(1), MOTIF_AUTRE)
+
+
 def kerberos(registre):
     """Compte les requetes du KDC en ne relisant que les lignes nouvelles.
 
@@ -554,8 +576,15 @@ def kerberos(registre):
     """
     journal = Journal(journal_kdc(), depuis_la_fin=True)
     etat = journal.etat
-    for cle in ("as", "tgs", "echecs"):
+    for cle in ("as", "tgs"):
         etat.setdefault(cle, 0)
+    # « echecs » melait les motifs : il ne peut etre reparti, les compteurs par motif partent de zero.
+    etat.pop("echecs", None)
+    if not isinstance(etat.get("refus"), dict):
+        etat["refus"] = {}
+    refus = etat["refus"]
+    for motif in MOTIFS:
+        refus.setdefault(motif, 0)
 
     def compter(ligne):
         if "krb5kdc[" not in ligne:
@@ -566,8 +595,9 @@ def kerberos(registre):
             etat["tgs"] += 1
         else:
             return
-        if "FAILED" in ligne or "CLIENT_NOT_FOUND" in ligne:
-            etat["echecs"] += 1
+        motif = motif_de_refus(ligne)
+        if motif:
+            refus[motif] += 1
 
     journal.parcourir(compter)
     journal.enregistrer()
@@ -575,8 +605,9 @@ def kerberos(registre):
     registre.declarer("freeipa_kerberos_requetes_total", "Requetes traitees par le KDC.", "counter")
     registre.ajouter("freeipa_kerberos_requetes_total", etat["as"], type="AS")
     registre.ajouter("freeipa_kerberos_requetes_total", etat["tgs"], type="TGS")
-    registre.declarer("freeipa_kerberos_echecs_total", "Requetes Kerberos refusees.", "counter")
-    registre.ajouter("freeipa_kerberos_echecs_total", etat["echecs"])
+    registre.declarer("freeipa_kerberos_echecs_total", "Requetes Kerberos refusees, par motif.", "counter")
+    for motif in MOTIFS:
+        registre.ajouter("freeipa_kerberos_echecs_total", refus[motif], motif=motif)
 
 
 def temps_de_reponse(a, registre):

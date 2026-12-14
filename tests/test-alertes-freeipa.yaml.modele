@@ -148,6 +148,7 @@ tests:
     exp_alerts:
     - exp_labels: {severity: warning, instance: "idm1:9100"}
 
+# Les series sans motif sont celles d un serveur encore en 1.0.3 : l alerte les compte toujours.
 - interval: 1m
   name: les refus kerberos ne comptent qu au-dela de vingt par quart d heure
   input_series:
@@ -168,6 +169,29 @@ tests:
     alertname: FreeipaEchecsKerberos
     exp_alerts:
     - exp_labels: {severity: warning}
+
+- interval: 1m
+  name: un essai de mots de passe qui verrouille le compte continue de compter
+  input_series:
+  - series: 'freeipa_kerberos_echecs_total{motif="mot_de_passe"}'
+    values: '0+5x5 25x55'
+  - series: 'freeipa_kerberos_echecs_total{motif="verrouille"}'
+    values: '0x5 0+5x55'
+  alert_rule_test:
+  - eval_time: 45m
+    alertname: FreeipaEchecsKerberos
+    exp_alerts:
+    - exp_labels: {severity: warning}
+
+- interval: 1m
+  name: les refus sans rapport avec un compte ne declenchent pas l alerte
+  input_series:
+  - series: 'freeipa_kerberos_echecs_total{motif="autre"}'
+    values: '0+5x60'
+  alert_rule_test:
+  - eval_time: 45m
+    alertname: FreeipaEchecsKerberos
+    exp_alerts: []
 
 - interval: 1m
   name: un certificat est signale un mois avant son echeance et pas avant

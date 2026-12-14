@@ -31,7 +31,7 @@ documentation is in [README.md](README.md).
 | directory | connections, threads, operations, bytes, binds by method, searches by scope, errors |
 | caches | hit ratio, used bytes, maximum bytes, entries, tries and hits, for every backend and every cache |
 | replication | `freeipa_replication_accord_etat`, `_ruv_timestamp`, `_conflits`, `_accords`, `_suffixes`, `_changements`, and five more |
-| Kerberos | `freeipa_kerberos_requetes_total` by type, `freeipa_kerberos_echecs_total` |
+| Kerberos | `freeipa_kerberos_requetes_total` by type, `freeipa_kerberos_echecs_total` by reason |
 | response time | `freeipa_temps_reponse_secondes` per interface: `ldap`, `ldap_liaison` (bind), `ldap_premiere` (first search on a fresh connection), `api`, `interface` (web UI) |
 | contents | users by state, groups, hosts, host groups, services, HBAC and sudo rules, DNS zones |
 | hosts | `freeipa_machine`, one series per enrolled host |
@@ -291,14 +291,15 @@ last collection. Changes nothing, and exits 1 on the slightest discrepancy.
 Eight suites. The first seven need nothing beyond Python 3, git and a shell;
 `SANS_ALERTES=1` skips the seventh.
 
-`tests/test-exporter-freeipa.py` — 200 cases, with no directory, no estate and no
-credential: exposition format and escaping, attribute parsing including base64,
-domain suffix detection, readable identities, aggregation of open connections,
-Kerberos counters including log rotation, replication agreement state and RUV
-parsing, probe isolation, atomic write, service state, caches, inventory, hosts,
-system paths, and the case where collection fails entirely.
+`tests/test-exporter-freeipa.py` — 210 cases, with no directory, no estate and
+no credential: exposition format and escaping, attribute parsing including
+base64, domain suffix detection, readable identities, aggregation of open
+connections, Kerberos counters including log rotation and the refusal reason,
+replication agreement state and RUV parsing, probe isolation, atomic write,
+service state, caches, inventory, hosts, system paths, and the case where
+collection fails entirely.
 
-`tests/test-tableau.py` — 22 cases: what breaks silently in a dashboard. A
+`tests/test-tableau.py` — 23 cases: what breaks silently in a dashboard. A
 hardcoded data source, which renders empty panels for anyone who does not name
 theirs as the author did; a layout that overflows the 24 columns; two
 overlapping panels; and everything a second IdM server reveals — an aggregated
@@ -332,7 +333,7 @@ stop anybody who does not run Prometheus.
 `tests/test-rendu.sh` — 7 cases: template rendering, which must fail rather than
 leave a hole.
 
-`tests/test-alertes-freeipa.yaml.modele` — 24 cases played by `promtool` against
+`tests/test-alertes-freeipa.yaml.modele` — 39 cases played by `promtool` against
 the **rendered** rules, the ones that will actually be applied. The cases added
 for replication carry two or three instances: that is the only way to see the
 matching and aggregation defects of an active-active domain. `promtool` is not

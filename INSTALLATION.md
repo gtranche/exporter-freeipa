@@ -71,15 +71,15 @@ Depuis un clone du dépôt, à un commit propre :
 Le résultat est dans `dist/` : `exporter-freeipa-<version>.tar.gz` et son
 `.sha256`. Deux constructions du même commit donnent la même archive à l'octet.
 Le script refuse un arbre modifié ; `--brouillon` l'accepte pour un essai, et la
-version le dit (`1.0.3+brouillon`).
+version le dit (`1.0.4+brouillon`).
 
 ## 2. Porter et vérifier l'archive (sur le serveur)
 
 Copier les deux fichiers sur le serveur, puis :
 
-    sha256sum -c exporter-freeipa-1.0.3.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.3.tar.gz
-    cd exporter-freeipa-1.0.3
+    sha256sum -c exporter-freeipa-1.0.4.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.4.tar.gz
+    cd exporter-freeipa-1.0.4
 
 `installer.sh` revérifie ensuite chaque fichier contre `SHA256SUMS`, et refuse
 de rien poser si l'un d'eux a changé.
@@ -180,6 +180,34 @@ la règle par défaut de rsyslog sur RHEL les range. Seules les lignes de
 compté depuis son début : les compteurs partent de ce qui arrive ensuite. Si
 rsyslog range ailleurs, ou s'il est absent, `JOURNAL_KDC` désigne le bon
 fichier ; `--verifier` dit quel journal sera lu et d'où vient ce choix.
+
+Chaque refus du KDC est compté sous un motif, lu dans le statut de sa ligne :
+
+| motif | statut du KDC | ce que c'est le plus souvent |
+|---|---|---|
+| `mot_de_passe` | `PREAUTH_FAILED` | mauvais mot de passe, keytab périmé, horloge décalée |
+| `inconnu` | `CLIENT_NOT_FOUND` | faute de frappe, machine supprimée qui tourne encore, recherche de noms |
+| `verrouille` | `LOCKED_OUT`, `CLIENT LOCKED OUT` | compte verrouillé après trop d'échecs, ou désactivé |
+| `autre` | tout autre refus | mot de passe expiré, service inconnu demandé en TGS… |
+
+`NEEDED_PREAUTH`, première étape normale de chaque connexion, et `REFERRAL`,
+renvoi vers un royaume approuvé, ne sont pas des refus. Un compte verrouillé
+change de motif sans que l'essai cesse : `mot_de_passe` retombe, `verrouille`
+monte. L'alerte `FreeipaEchecsKerberos` compte les trois premiers motifs et
+laisse `autre`, bruit de fond sans rapport avec une attaque. Les métriques ne
+portent ni nom ni adresse ; pour trouver la source, sur le serveur en cause,
+dans le journal que `--verifier` annonce :
+
+    grep 'krb5kdc\[' /var/log/messages \
+      | grep -E '_REQ .*: (PREAUTH_FAILED|CLIENT_NOT_FOUND|LOCKED_OUT|CLIENT LOCKED OUT):' \
+      | sed -E 's/.*\}\) ([^ ]+): ([A-Z_ ]+): ([^ ]+) for .*/\1 \2 \3/' \
+      | sort | uniq -c | sort -rn | head -20
+
+Chaque ligne donne un nombre, l'adresse, le statut et le compte.
+
+En passant de la 1.0.3 à la 1.0.4, l'ancien total sans motif disparaît et les
+compteurs par motif partent de zéro : l'ancien mêlait les motifs, il ne peut
+être réparti.
 
 ## En cas d'échec d'une sonde
 

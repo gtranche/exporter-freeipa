@@ -253,6 +253,11 @@ class CompteurKerberos(unittest.TestCase):
     def as_(self, s):
         return s.valeur('freeipa_kerberos_requetes_total{type="AS"}')
 
+    def refus(self, s, motif=None):
+        if motif:
+            return s.valeur(f'freeipa_kerberos_echecs_total{{motif="{motif}"}}')
+        return sum(s.valeur(c) for c in s.noms("freeipa_kerberos_echecs_total{"))
+
     def test_les_requetes_sont_comptees_par_type(self):
         self.ouvrir()
         self.ecrire(requete("AS_REQ") + requete("TGS_REQ") + requete("TGS_REQ"))
@@ -315,19 +320,88 @@ class CompteurKerberos(unittest.TestCase):
         s = self.collecter()
         self.assertEqual(self.as_(s), 1)
         self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="TGS"}'), 0)
-        self.assertEqual(s.valeur("freeipa_kerberos_echecs_total"), 0)
+        self.assertEqual(self.refus(s), 0)
 
     def test_un_message_de_krb5kdc_qui_n_est_pas_une_requete_n_est_pas_un_refus(self):
         self.ouvrir()
         self.ecrire("Dec 14 14:25:58 kdc krb5kdc[342]: preauth spake failed to initialize: FAILED\n")
-        self.assertEqual(self.collecter().valeur("freeipa_kerberos_echecs_total"), 0)
+        self.assertEqual(self.refus(self.collecter()), 0)
 
-    def test_les_refus_sont_comptes_quel_que_soit_leur_libelle(self):
+    def test_un_mauvais_mot_de_passe_est_un_refus_pour_mot_de_passe(self):
         self.ouvrir()
-        self.ecrire(requete(statut="PREAUTH_FAILED") + requete(statut="CLIENT_NOT_FOUND")
-                    + requete("TGS_REQ", "UNKNOWN_SERVER: authtime 0, FAILED")
-                    + requete(statut="NEEDED_PREAUTH") + requete())
-        self.assertEqual(self.collecter().valeur("freeipa_kerberos_echecs_total"), 3)
+        self.ecrire(requete(statut="PREAUTH_FAILED"))
+        self.assertEqual(self.refus(self.collecter(), "mot_de_passe"), 1)
+
+    def test_un_nom_absent_du_royaume_est_un_refus_pour_compte_inconnu(self):
+        self.ouvrir()
+        self.ecrire(requete(statut="CLIENT_NOT_FOUND"))
+        self.assertEqual(self.refus(self.collecter(), "inconnu"), 1)
+
+    def test_le_verrou_de_freeipa_et_un_compte_desactive_sont_des_refus_pour_verrouillage(self):
+        # Sans ce motif, un essai de mots de passe semblerait cesser des que le compte se verrouille.
+        self.ouvrir()
+        self.ecrire(requete(statut="LOCKED_OUT") + requete(statut="CLIENT LOCKED OUT"))
+        self.assertEqual(self.refus(self.collecter(), "verrouille"), 2)
+
+    def test_tout_autre_refus_du_kdc_est_compte_comme_autre(self):
+        self.ouvrir()
+        self.ecrire(requete(statut="CLIENT KEY EXPIRED")
+                    + requete("TGS_REQ", "UNKNOWN_SERVER: authtime 0, ")
+                    + requete(statut="Password pre-authentication not allowed for this user."))
+        self.assertEqual(self.refus(self.collecter(), "autre"), 3)
+
+    def test_une_requete_accordee_ou_renvoyee_ailleurs_n_est_pas_un_refus(self):
+        self.ouvrir()
+        self.ecrire(requete() + requete(statut="NEEDED_PREAUTH") + requete(statut="REFERRAL")
+                    + requete("TGS_REQ", "ISSUE: authtime 1, etypes {rep=aes256-cts(18)},"))
+        self.assertEqual(self.refus(self.collecter()), 0)
+
+    def test_le_refus_se_lit_dans_le_statut_et_pas_ailleurs_dans_la_ligne(self):
+        self.ouvrir()
+        self.ecrire(LIGNE_FICHIER.format("AS_REQ", "ISSUE").replace("alice", "PREAUTH_FAILED"))
+        self.assertEqual(self.refus(self.collecter()), 0)
+
+    def test_un_client_en_ipv6_est_compte_comme_les_autres(self):
+        self.ouvrir()
+        self.ecrire(requete(statut="LOCKED_OUT").replace("127.0.0.1", "2001:db8::5"))
+        self.assertEqual(self.refus(self.collecter(), "verrouille"), 1)
+
+    def test_la_forme_courte_d_une_requete_tgs_est_aussi_lue(self):
+        self.ouvrir()
+        self.ecrire("Dec 14 14:25:58 kdc krb5kdc[342]: TGS_REQ 192.0.2.7: 2ND_TKT_MISMATCH: "
+                    "authtime 0, a@EXEMPLE.TEST for b@EXEMPLE.TEST, 2nd tkt client c@EXEMPLE.TEST\n")
+        self.assertEqual(self.refus(self.collecter(), "autre"), 1)
+
+    def test_chaque_motif_est_publie_meme_a_zero(self):
+        # Une serie qui n apparait qu au premier refus cache ce premier refus a rate().
+        s = self.collecter()
+        self.assertEqual(s.noms("freeipa_kerberos_echecs_total{"),
+                         [f'freeipa_kerberos_echecs_total{{motif="{m}"}}'
+                          for m in ("autre", "inconnu", "mot_de_passe", "verrouille")])
+
+    def test_l_ancien_total_des_refus_n_est_pas_reporte_sur_un_motif(self):
+        self.ouvrir()
+        with open(self.etat) as f:
+            etat = json.load(f)
+        etat.update({"as": 7, "echecs": 5})
+        etat.pop("refus")
+        with open(self.etat, "w") as f:
+            json.dump(etat, f)
+        self.ecrire(requete(statut="PREAUTH_FAILED"))
+        s = self.collecter()
+        self.assertEqual(self.as_(s), 8)
+        self.assertEqual(self.refus(s), 1)
+        self.assertNotIn("freeipa_kerberos_echecs_total", s.series)
+
+    def test_des_refus_illisibles_dans_l_etat_repartent_de_zero(self):
+        self.ouvrir()
+        with open(self.etat) as f:
+            etat = json.load(f)
+        etat["refus"] = [3]
+        with open(self.etat, "w") as f:
+            json.dump(etat, f)
+        self.ecrire(requete(statut="CLIENT_NOT_FOUND"))
+        self.assertEqual(self.refus(self.collecter(), "inconnu"), 1)
 
     def test_un_compteur_ne_redescend_pas_quand_le_journal_tourne(self):
         self.ouvrir()
@@ -355,7 +429,7 @@ class CompteurKerberos(unittest.TestCase):
     def test_un_journal_absent_expose_des_compteurs_a_zero_plutot_que_rien(self):
         s = self.collecter()
         self.assertEqual(self.as_(s), 0)
-        self.assertEqual(s.valeur("freeipa_kerberos_echecs_total"), 0)
+        self.assertEqual(self.refus(s), 0)
 
 
 class JournalDuKdcDApresKrb5Conf(unittest.TestCase):

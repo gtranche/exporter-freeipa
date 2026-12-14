@@ -25,7 +25,7 @@ Documentation en anglais : [README.en.md](README.en.md).
 | annuaire | connexions, fils, opérations, octets, liens par mode, recherches par portée, erreurs |
 | caches | taux, occupation, plafond, entrées, accès et succès, pour chaque base et chaque cache |
 | réplication | `freeipa_replication_accord_etat`, `_ruv_timestamp`, `_conflits`, `_accords`, `_suffixes`, `_changements`, et cinq autres |
-| Kerberos | `freeipa_kerberos_requetes_total` par type, `freeipa_kerberos_echecs_total` |
+| Kerberos | `freeipa_kerberos_requetes_total` par type, `freeipa_kerberos_echecs_total` par motif |
 | temps de réponse | `freeipa_temps_reponse_secondes` par interface : `ldap`, `ldap_liaison`, `ldap_premiere`, `api`, `interface` |
 | contenu | utilisateurs par état, groupes, machines, groupes de machines, services, règles HBAC et sudo, zones DNS |
 | machines | `freeipa_machine`, une série par machine enrôlée |
@@ -268,15 +268,15 @@ collecte. Ne modifie rien, et sort en 1 s'il y a le moindre écart.
 Huit suites. Les sept premières ne demandent rien d'autre que Python 3, git et
 un shell ; `SANS_ALERTES=1` saute la septième.
 
-`tests/test-exporter-freeipa.py` — 200 cas, sans annuaire ni parc ni
+`tests/test-exporter-freeipa.py` — 210 cas, sans annuaire ni parc ni
 identifiant : format exposé et échappement, lecture des attributs y compris en
 base64, détection du suffixe du domaine, identités lisibles, agrégation des
-connexions ouvertes, compteurs Kerberos y compris la rotation du journal, état
-des accords de réplication et lecture des RUV, isolation des sondes, écriture
-atomique, état des services, caches, inventaire, machines, chemins système, et
-le cas où la collecte échoue entièrement.
+connexions ouvertes, compteurs Kerberos y compris la rotation du journal et le
+motif des refus, état des accords de réplication et lecture des RUV, isolation
+des sondes, écriture atomique, état des services, caches, inventaire, machines,
+chemins système, et le cas où la collecte échoue entièrement.
 
-`tests/test-tableau.py` — 22 cas : ce qui casse en silence dans un tableau. Une
+`tests/test-tableau.py` — 23 cas : ce qui casse en silence dans un tableau. Une
 source de données figée, qui rend des panneaux vides chez qui ne nomme pas la
 sienne comme l'auteur ; une mise en page qui déborde des 24 colonnes ; deux
 panneaux qui se recouvrent ; et tout ce qu'un second serveur IdM révèle — une
@@ -315,7 +315,7 @@ demander arrêterait qui ne gère pas Prometheus.
 `tests/test-rendu.sh` — 7 cas : le rendu des modèles, qui doit échouer plutôt que
 de laisser un trou.
 
-`tests/test-alertes-freeipa.yaml.modele` — 24 cas joués par `promtool` sur les
+`tests/test-alertes-freeipa.yaml.modele` — 39 cas joués par `promtool` sur les
 règles **rendues**, celles qui seront appliquées. Les cas ajoutés pour la
 réplication portent deux ou trois instances : c'est la seule façon de voir les
 défauts d'appariement et d'agrégation d'un domaine actif-actif. `promtool` ne se

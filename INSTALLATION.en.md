@@ -70,15 +70,15 @@ From a clone of the repository, at a clean commit:
 The result lands in `dist/`: `exporter-freeipa-<version>.tar.gz` and its
 `.sha256`. Two builds of the same commit are byte-identical. The script refuses
 a modified tree; `--brouillon` accepts one for a trial, and the version says so
-(`1.0.3+brouillon`).
+(`1.0.4+brouillon`).
 
 ## 2. Carry and check the archive (on the server)
 
 Copy both files to the server, then:
 
-    sha256sum -c exporter-freeipa-1.0.3.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.3.tar.gz
-    cd exporter-freeipa-1.0.3
+    sha256sum -c exporter-freeipa-1.0.4.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.4.tar.gz
+    cd exporter-freeipa-1.0.4
 
 `installer.sh` then checks every file against `SHA256SUMS` again, and installs
 nothing if any of them changed.
@@ -177,6 +177,34 @@ Only `krb5kdc` lines are counted. A log read for the first time is not counted
 from its beginning: the counters start from what arrives next. If rsyslog files
 them elsewhere, or is absent, `JOURNAL_KDC` names the right file; `--verifier`
 says which log will be read and where that choice comes from.
+
+Each KDC refusal is counted under a reason, read from the status on its line:
+
+| reason | KDC status | what it most often is |
+|---|---|---|
+| `mot_de_passe` | `PREAUTH_FAILED` | wrong password, stale keytab, clock skew |
+| `inconnu` | `CLIENT_NOT_FOUND` | typo, deleted machine still running, name probing |
+| `verrouille` | `LOCKED_OUT`, `CLIENT LOCKED OUT` | account locked after too many failures, or disabled |
+| `autre` | any other refusal | expired password, unknown service asked for in TGS… |
+
+`NEEDED_PREAUTH`, the normal first step of every login, and `REFERRAL`, a
+referral to a trusted realm, are not refusals. A locked account changes reason
+without the attempts stopping: `mot_de_passe` falls, `verrouille` rises. The
+`FreeipaEchecsKerberos` alert counts the first three reasons and leaves out
+`autre`, background noise unrelated to an attack. The metrics carry neither
+name nor address; to find the source, on the server concerned, in the log
+`--verifier` announces:
+
+    grep 'krb5kdc\[' /var/log/messages \
+      | grep -E '_REQ .*: (PREAUTH_FAILED|CLIENT_NOT_FOUND|LOCKED_OUT|CLIENT LOCKED OUT):' \
+      | sed -E 's/.*\}\) ([^ ]+): ([A-Z_ ]+): ([^ ]+) for .*/\1 \2 \3/' \
+      | sort | uniq -c | sort -rn | head -20
+
+Each line gives a count, the address, the status and the account.
+
+Going from 1.0.3 to 1.0.4, the old total without a reason disappears and the
+per-reason counters start from zero: the old one mixed the reasons and cannot
+be split.
 
 ## When a probe fails
 
