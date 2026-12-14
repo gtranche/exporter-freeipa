@@ -365,6 +365,27 @@ else
     echoue "$(grep 'paquet integre' "$atelier/hors-ipa.txt")"
 fi
 
+enonce "un KDC qui journalise vers syslog fait annoncer les messages du systeme comme journal"
+mkdir -p "$serveur/etc/ipa"
+printf '[logging]\n kdc = SYSLOG:LOG_CRIT:DAEMON\n' > "$serveur/etc/krb5.conf"
+verifier --rapport "$atelier/kdc-syslog.txt" > /dev/null 2>&1 || true
+if grep -q 'journal du KDC.*/var/log/messages .*d apres .*/etc/krb5.conf' "$atelier/kdc-syslog.txt"; then
+    reussi
+else
+    echoue "$(grep 'journal du KDC' "$atelier/kdc-syslog.txt")"
+fi
+
+enonce "JOURNAL_KDC pose dans la surcharge prime sur krb5.conf"
+mkdir -p "$serveur/etc/sysconfig"
+printf 'JOURNAL_KDC=/srv/kdc.log\n' > "$serveur/etc/sysconfig/exporter-freeipa"
+verifier --rapport "$atelier/kdc-impose.txt" > /dev/null 2>&1 || true
+if grep -q 'journal du KDC.*/srv/kdc.log .*JOURNAL_KDC de' "$atelier/kdc-impose.txt"; then
+    reussi
+else
+    echoue "$(grep 'journal du KDC' "$atelier/kdc-impose.txt")"
+fi
+rm -f "$serveur/etc/sysconfig/exporter-freeipa" "$serveur/etc/krb5.conf"
+
 # Sur la machine meme, le retrait demande confirmation avant d exiger root : un
 # usager suffit a l eprouver, et root le jouerait pour de vrai.
 if [ "$(id -u)" != 0 ]; then

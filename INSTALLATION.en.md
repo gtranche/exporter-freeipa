@@ -14,7 +14,7 @@ directory over Kerberos. Five of the twelve probes can only run locally:
 | probe | what it reads |
 |---|---|
 | `services` | `ipactl status` |
-| `kerberos` | the KDC log, `/var/log/krb5kdc.log` |
+| `kerberos` | the KDC log, named by `[logging]` in `/etc/krb5.conf` |
 | `audit` | the 389-DS audit log, on the server's disk |
 | `certificats` | `/var/lib/ipa/certs/httpd.crt` and `/etc/ipa/ca.crt` |
 | `temps_de_reponse` | `https://localhost/ipa/…` and the directory's local socket |
@@ -70,15 +70,15 @@ From a clone of the repository, at a clean commit:
 The result lands in `dist/`: `exporter-freeipa-<version>.tar.gz` and its
 `.sha256`. Two builds of the same commit are byte-identical. The script refuses
 a modified tree; `--brouillon` accepts one for a trial, and the version says so
-(`1.0.2+brouillon`).
+(`1.0.3+brouillon`).
 
 ## 2. Carry and check the archive (on the server)
 
 Copy both files to the server, then:
 
-    sha256sum -c exporter-freeipa-1.0.2.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.2.tar.gz
-    cd exporter-freeipa-1.0.2
+    sha256sum -c exporter-freeipa-1.0.3.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.3.tar.gz
+    cd exporter-freeipa-1.0.3
 
 `installer.sh` then checks every file against `SHA256SUMS` again, and installs
 nothing if any of them changed.
@@ -165,8 +165,18 @@ In `/etc/sysconfig/exporter-freeipa`, read by the service, all optional:
 | `FICHIER_METRIQUES` | `<served directory>/freeipa.prom`, written by the install if it differs from the default |
 | `INSTANCE_DIRSRV` | found in `/run/slapd-*.socket` |
 | `BASE_LDAP` | read from the `rootDSE` |
-| `JOURNAL_KDC` | `/var/log/krb5kdc.log` |
+| `JOURNAL_KDC` | derived from `/etc/krb5.conf`, see below |
 | `JOURNAL_AUDIT` | read from `cn=config` |
+
+The KDC log is read from `[logging]` in `/etc/krb5.conf`, the way MIT picks it:
+`kdc =`, else `default =`. A `FILE:` destination gives its file
+(`/var/log/krb5kdc.log` in FreeIPA's configuration). A `SYSLOG` destination,
+whatever severity it names, gives `/var/log/messages`: the KDC sends its
+requests there at `INFO`, and RHEL's default rsyslog rule files them there.
+Only `krb5kdc` lines are counted. A log read for the first time is not counted
+from its beginning: the counters start from what arrives next. If rsyslog files
+them elsewhere, or is absent, `JOURNAL_KDC` names the right file; `--verifier`
+says which log will be read and where that choice comes from.
 
 ## When a probe fails
 

@@ -430,17 +430,25 @@ verifier() {
         fi
     fi
 
-    ligne=/var/log/krb5kdc.log
+    ligne=""
     if [ -f "$RACINE$SYSCONFIG" ]; then
         ligne=$(sed -n 's/^[[:space:]]*JOURNAL_KDC=//p' "$RACINE$SYSCONFIG" | tail -1)
-        ligne=${ligne:-/var/log/krb5kdc.log}
+    fi
+    if [ -n "$ligne" ]; then
+        origine="JOURNAL_KDC de $SYSCONFIG"
+    elif present python3 && ligne=$(KRB5_CONFIG="$RACINE/etc/krb5.conf" JOURNAL_KDC="" \
+            python3 "$ICI/exporter-freeipa.py" --journal-kdc 2>/dev/null) && [ -n "$ligne" ]; then
+        origine="d apres $RACINE/etc/krb5.conf"
+    else
+        ligne=/var/log/krb5kdc.log
+        origine="par defaut"
     fi
     if [ "$(id -u)" != 0 ]; then
-        verdict WARN "journal du KDC" "non verifie : root requis"
+        verdict WARN "journal du KDC" "$ligne ($origine), non verifie : root requis"
     elif [ -r "$RACINE$ligne" ]; then
-        verdict PASS "journal du KDC" "$ligne lisible"
+        verdict PASS "journal du KDC" "$ligne lisible ($origine)"
     else
-        verdict WARN "journal du KDC" "$ligne illisible : la sonde kerberos publiera un echec" \
+        verdict WARN "journal du KDC" "$ligne illisible ($origine) : la sonde kerberos publiera un echec" \
             "JOURNAL_KDC=<chemin> dans $SYSCONFIG"
     fi
 

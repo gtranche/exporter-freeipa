@@ -15,7 +15,7 @@ s'exercer que sur place :
 | sonde | ce qu'elle lit |
 |---|---|
 | `services` | `ipactl status` |
-| `kerberos` | le journal du KDC, `/var/log/krb5kdc.log` |
+| `kerberos` | le journal du KDC, désigné par `[logging]` de `/etc/krb5.conf` |
 | `audit` | le journal d'audit de 389-DS, sur le disque du serveur |
 | `certificats` | `/var/lib/ipa/certs/httpd.crt` et `/etc/ipa/ca.crt` |
 | `temps_de_reponse` | `https://localhost/ipa/…` et le socket local de l'annuaire |
@@ -71,15 +71,15 @@ Depuis un clone du dépôt, à un commit propre :
 Le résultat est dans `dist/` : `exporter-freeipa-<version>.tar.gz` et son
 `.sha256`. Deux constructions du même commit donnent la même archive à l'octet.
 Le script refuse un arbre modifié ; `--brouillon` l'accepte pour un essai, et la
-version le dit (`1.0.2+brouillon`).
+version le dit (`1.0.3+brouillon`).
 
 ## 2. Porter et vérifier l'archive (sur le serveur)
 
 Copier les deux fichiers sur le serveur, puis :
 
-    sha256sum -c exporter-freeipa-1.0.2.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.2.tar.gz
-    cd exporter-freeipa-1.0.2
+    sha256sum -c exporter-freeipa-1.0.3.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.3.tar.gz
+    cd exporter-freeipa-1.0.3
 
 `installer.sh` revérifie ensuite chaque fichier contre `SHA256SUMS`, et refuse
 de rien poser si l'un d'eux a changé.
@@ -167,8 +167,19 @@ Dans `/etc/sysconfig/exporter-freeipa`, lu par le service, tous facultatifs :
 | `FICHIER_METRIQUES` | `<répertoire servi>/freeipa.prom`, inscrit par la pose s'il diffère du défaut |
 | `INSTANCE_DIRSRV` | cherchée dans `/run/slapd-*.socket` |
 | `BASE_LDAP` | lue dans le `rootDSE` |
-| `JOURNAL_KDC` | `/var/log/krb5kdc.log` |
+| `JOURNAL_KDC` | déduit de `/etc/krb5.conf`, voir ci-dessous |
 | `JOURNAL_AUDIT` | lu dans `cn=config` |
+
+Le journal du KDC se lit dans `[logging]` de `/etc/krb5.conf`, comme MIT le
+choisit : `kdc =`, à défaut `default =`. Une destination `FILE:` donne son
+fichier (`/var/log/krb5kdc.log` dans la configuration de FreeIPA). Une
+destination `SYSLOG`, quelle que soit la gravité écrite, donne
+`/var/log/messages` : le KDC y envoie ses requêtes en `INFO`, et c'est là que
+la règle par défaut de rsyslog sur RHEL les range. Seules les lignes de
+`krb5kdc` y sont comptées. Un journal lu pour la première fois n'est pas
+compté depuis son début : les compteurs partent de ce qui arrive ensuite. Si
+rsyslog range ailleurs, ou s'il est absent, `JOURNAL_KDC` désigne le bon
+fichier ; `--verifier` dit quel journal sera lu et d'où vient ce choix.
 
 ## En cas d'échec d'une sonde
 

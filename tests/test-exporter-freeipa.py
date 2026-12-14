@@ -12,6 +12,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import sys
 import tempfile
@@ -215,6 +216,15 @@ class ConnexionsOuvertes(unittest.TestCase):
         self.assertEqual(s.noms("freeipa_connexions_ouvertes"), [])
 
 
+# Formats releves sur krb5kdc 1.18 : fichier dedie, puis rsyslog en SYSLOG.
+LIGNE_FICHIER = "Dec 14 14:29:37 kdc.exemple.test krb5kdc[499](info): {} (7 etypes {{...}}) 127.0.0.1: {}: alice@EXEMPLE.TEST for krbtgt/EXEMPLE.TEST@EXEMPLE.TEST\n"
+LIGNE_RSYSLOG = "Dec 14 14:25:58 kdc krb5kdc[342]: {} (7 etypes {{...}}) 127.0.0.1: {}: alice@EXEMPLE.TEST for krbtgt/EXEMPLE.TEST@EXEMPLE.TEST\n"
+
+
+def requete(genre="AS_REQ", statut="ISSUE", modele=LIGNE_FICHIER):
+    return modele.format(genre, statut)
+
+
 class CompteurKerberos(unittest.TestCase):
     def setUp(self):
         self.repertoire = tempfile.TemporaryDirectory()
@@ -226,8 +236,8 @@ class CompteurKerberos(unittest.TestCase):
             setattr(ef, nom, valeur)
             self.addCleanup(setattr, ef, nom, ancien)
 
-    def ecrire(self, texte, mode="a"):
-        with open(self.journal, mode) as f:
+    def ecrire(self, texte, mode="a", chemin=None):
+        with open(chemin or self.journal, mode) as f:
             f.write(texte)
 
     def collecter(self):
@@ -235,48 +245,184 @@ class CompteurKerberos(unittest.TestCase):
         ef.kerberos(r)
         return Sortie(r)
 
+    def ouvrir(self):
+        """Premiere collecte : le journal devient connu, son passe n est pas compte."""
+        self.ecrire("")
+        self.collecter()
+
+    def as_(self, s):
+        return s.valeur('freeipa_kerberos_requetes_total{type="AS"}')
+
     def test_les_requetes_sont_comptees_par_type(self):
-        self.ecrire("AS_REQ ok\nTGS_REQ ok\nTGS_REQ ok\n")
+        self.ouvrir()
+        self.ecrire(requete("AS_REQ") + requete("TGS_REQ") + requete("TGS_REQ"))
         s = self.collecter()
-        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="AS"}'), 1)
+        self.assertEqual(self.as_(s), 1)
         self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="TGS"}'), 2)
 
+    def test_les_lignes_de_rsyslog_sont_comptees_comme_celles_du_fichier_dedie(self):
+        self.ouvrir()
+        self.ecrire(requete(modele=LIGNE_FICHIER) + requete(modele=LIGNE_RSYSLOG))
+        self.assertEqual(self.as_(self.collecter()), 2)
+
     def test_une_seconde_collecte_ne_recompte_pas_les_lignes_deja_lues(self):
-        self.ecrire("AS_REQ ok\n")
+        self.ouvrir()
+        self.ecrire(requete())
         self.collecter()
-        self.ecrire("AS_REQ ok\n")
-        s = self.collecter()
-        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="AS"}'), 2)
+        self.ecrire(requete())
+        self.assertEqual(self.as_(self.collecter()), 2)
 
-    def test_un_compteur_ne_redescend_pas_quand_le_journal_tourne(self):
-        self.ecrire("AS_REQ ok\nAS_REQ ok\n")
-        self.collecter()
-        os.remove(self.journal)
-        self.ecrire("AS_REQ ok\n", mode="w")
-        s = self.collecter()
-        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="AS"}'), 3)
+    def test_le_passe_d_un_journal_lu_pour_la_premiere_fois_n_est_pas_compte(self):
+        self.ecrire(requete() * 1000)
+        self.assertEqual(self.as_(self.collecter()), 0)
+        self.ecrire(requete())
+        self.assertEqual(self.as_(self.collecter()), 1)
 
-    def test_un_journal_tronque_sur_place_est_relu_depuis_le_debut(self):
-        self.ecrire("AS_REQ ok\nAS_REQ ok\nAS_REQ ok\n")
+    def test_un_journal_apparu_apres_la_premiere_collecte_est_lu_en_entier(self):
         self.collecter()
-        self.ecrire("AS_REQ ok\n", mode="w")
+        self.ecrire(requete() * 2)
+        self.assertEqual(self.as_(self.collecter()), 2)
+
+    def test_changer_de_journal_ne_compte_pas_le_passe_du_nouveau(self):
+        self.ouvrir()
+        self.ecrire(requete())
+        self.collecter()
+        messages = os.path.join(self.repertoire.name, "messages")
+        self.ecrire(requete(modele=LIGNE_RSYSLOG) * 500, chemin=messages)
+        ef.JOURNAL_KDC = messages
+        self.assertEqual(self.as_(self.collecter()), 1)
+        self.ecrire(requete(modele=LIGNE_RSYSLOG), chemin=messages)
+        self.assertEqual(self.as_(self.collecter()), 2)
+
+    def test_un_etat_d_avant_le_suivi_du_chemin_reprend_ou_il_en_etait(self):
+        self.ecrire(requete() * 3)
+        with open(self.etat, "w") as f:
+            json.dump({"inode": os.stat(self.journal).st_ino, "offset": len(requete()) * 2,
+                       "as": 7, "tgs": 0, "echecs": 0}, f)
+        self.assertEqual(self.as_(self.collecter()), 8)
+
+    def test_un_etat_d_avant_le_suivi_du_chemin_sur_un_autre_journal_ne_compte_pas_son_passe(self):
+        self.ecrire(requete() * 3)
+        with open(self.etat, "w") as f:
+            json.dump({"inode": -1, "offset": 0, "as": 7, "tgs": 0, "echecs": 0}, f)
+        self.assertEqual(self.as_(self.collecter()), 7)
+
+    def test_seules_les_lignes_de_krb5kdc_comptent_dans_le_journal_du_systeme(self):
+        self.ouvrir()
+        self.ecrire("Dec 14 14:25:58 kdc sssd[88]: rappel AS_REQ TGS_REQ FAILED\n"
+                    "Dec 14 14:25:58 kdc systemd[1]: Failed to start x.service: FAILED\n"
+                    + requete(modele=LIGNE_RSYSLOG))
         s = self.collecter()
-        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="AS"}'), 4)
+        self.assertEqual(self.as_(s), 1)
+        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="TGS"}'), 0)
+        self.assertEqual(s.valeur("freeipa_kerberos_echecs_total"), 0)
+
+    def test_un_message_de_krb5kdc_qui_n_est_pas_une_requete_n_est_pas_un_refus(self):
+        self.ouvrir()
+        self.ecrire("Dec 14 14:25:58 kdc krb5kdc[342]: preauth spake failed to initialize: FAILED\n")
+        self.assertEqual(self.collecter().valeur("freeipa_kerberos_echecs_total"), 0)
 
     def test_les_refus_sont_comptes_quel_que_soit_leur_libelle(self):
-        self.ecrire("AS_REQ FAILED\nAS_REQ CLIENT_NOT_FOUND\nAS_REQ PREAUTH_FAILED\n")
+        self.ouvrir()
+        self.ecrire(requete(statut="PREAUTH_FAILED") + requete(statut="CLIENT_NOT_FOUND")
+                    + requete("TGS_REQ", "UNKNOWN_SERVER: authtime 0, FAILED")
+                    + requete(statut="NEEDED_PREAUTH") + requete())
         self.assertEqual(self.collecter().valeur("freeipa_kerberos_echecs_total"), 3)
+
+    def test_un_compteur_ne_redescend_pas_quand_le_journal_tourne(self):
+        self.ouvrir()
+        self.ecrire(requete() * 2)
+        self.collecter()
+        os.remove(self.journal)
+        self.ecrire(requete(), mode="w")
+        self.assertEqual(self.as_(self.collecter()), 3)
+
+    def test_un_journal_tronque_sur_place_est_relu_depuis_le_debut(self):
+        self.ouvrir()
+        self.ecrire(requete() * 3)
+        self.collecter()
+        self.ecrire(requete(), mode="w")
+        self.assertEqual(self.as_(self.collecter()), 4)
 
     def test_un_etat_illisible_ne_fait_pas_echouer_la_collecte(self):
         with open(self.etat, "w") as f:
             f.write("{ceci n est pas du json")
-        self.ecrire("AS_REQ ok\n")
-        self.assertEqual(self.collecter().valeur('freeipa_kerberos_requetes_total{type="AS"}'), 1)
+        self.ecrire(requete())
+        self.assertEqual(self.as_(self.collecter()), 0)
+        self.ecrire(requete())
+        self.assertEqual(self.as_(self.collecter()), 1)
 
     def test_un_journal_absent_expose_des_compteurs_a_zero_plutot_que_rien(self):
         s = self.collecter()
-        self.assertEqual(s.valeur('freeipa_kerberos_requetes_total{type="AS"}'), 0)
+        self.assertEqual(self.as_(s), 0)
         self.assertEqual(s.valeur("freeipa_kerberos_echecs_total"), 0)
+
+
+class JournalDuKdcDApresKrb5Conf(unittest.TestCase):
+    def setUp(self):
+        self.repertoire = tempfile.TemporaryDirectory()
+        self.addCleanup(self.repertoire.cleanup)
+        self.conf = os.path.join(self.repertoire.name, "krb5.conf")
+        ancien = ef.JOURNAL_KDC
+        ef.JOURNAL_KDC = ""
+        self.addCleanup(setattr, ef, "JOURNAL_KDC", ancien)
+        ancienne = os.environ.get("KRB5_CONFIG")
+        os.environ["KRB5_CONFIG"] = self.conf
+        self.addCleanup(self.restaurer, ancienne)
+
+    @staticmethod
+    def restaurer(valeur):
+        if valeur is None:
+            os.environ.pop("KRB5_CONFIG", None)
+        else:
+            os.environ["KRB5_CONFIG"] = valeur
+
+    def configurer(self, texte, chemin=None):
+        with open(chemin or self.conf, "w") as f:
+            f.write(texte)
+
+    def test_le_fichier_que_freeipa_configure_est_lu(self):
+        self.configurer("[logging]\n default = FILE:/var/log/krb5libs.log\n"
+                        " kdc = FILE:/var/log/krb5kdc.log\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/krb5kdc.log")
+
+    def test_un_kdc_qui_journalise_vers_syslog_est_lu_dans_les_messages_du_systeme(self):
+        self.configurer("[logging]\n kdc = SYSLOG:LOG_CRIT:DAEMON\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/messages")
+
+    def test_le_fichier_dedie_est_prefere_quand_le_kdc_ecrit_aussi_vers_syslog(self):
+        self.configurer("[logging]\n kdc = SYSLOG:INFO:DAEMON\n kdc = FILE=/var/log/kdc.log\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/kdc.log")
+
+    def test_sans_relation_kdc_la_relation_default_s_applique_comme_chez_mit(self):
+        self.configurer("[logging]\n default = FILE:/var/log/krb5libs.log\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/krb5libs.log")
+
+    def test_sans_section_logging_le_kdc_ecrit_dans_le_journal_du_systeme(self):
+        self.configurer("[libdefaults]\n default_realm = EXEMPLE.TEST\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/messages")
+
+    def test_le_kdc_d_un_royaume_n_est_pas_pris_pour_une_destination_de_journal(self):
+        self.configurer("[realms]\n EXEMPLE.TEST = {\n  kdc = FILE:/faux\n }\n"
+                        "[logging]\n kdc = FILE:/var/log/krb5kdc.log\n")
+        self.assertEqual(ef.journal_kdc(), "/var/log/krb5kdc.log")
+
+    def test_un_repertoire_inclus_est_lu_comme_mit_le_lit(self):
+        inclus = os.path.join(self.repertoire.name, "krb5.conf.d")
+        os.mkdir(inclus)
+        self.configurer("includedir {}\n".format(inclus))
+        self.configurer("[logging]\n kdc = SYSLOG\n", os.path.join(inclus, "journal"))
+        self.configurer("[logging]\n kdc = FILE:/ignore\n", os.path.join(inclus, "copie.rpmsave"))
+        self.assertEqual(ef.journal_kdc(), "/var/log/messages")
+
+    def test_une_inclusion_qui_se_reprend_elle_meme_ne_boucle_pas(self):
+        self.configurer("include {}\n[logging]\n kdc = FILE:/var/log/krb5kdc.log\n".format(self.conf))
+        self.assertEqual(ef.journal_kdc(), "/var/log/krb5kdc.log")
+
+    def test_journal_kdc_impose_un_chemin_quelle_que_soit_la_configuration(self):
+        self.configurer("[logging]\n kdc = SYSLOG\n")
+        ef.JOURNAL_KDC = "/srv/kdc.log"
+        self.assertEqual(ef.journal_kdc(), "/srv/kdc.log")
 
 
 class EcritureAtomique(unittest.TestCase):
@@ -579,14 +725,14 @@ class CheminsSysteme(unittest.TestCase):
         self.assertEqual(self.recharger(JOURNAL_KDC="/ailleurs/kdc.log").JOURNAL_KDC,
                          "/ailleurs/kdc.log")
 
-    def test_sans_configuration_les_chemins_sont_ceux_du_paquet_node_exporter(self):
+    def test_sans_configuration_les_chemins_sont_ceux_du_paquet_node_exporter_et_de_krb5_conf(self):
         # Explicitement vides : l environnement du poste ne doit pas decider.
         rejoue = self.recharger(FICHIER_METRIQUES=None, FICHIER_ETAT=None,
                                 JOURNAL_KDC=None)
         self.assertEqual(rejoue.DESTINATION,
                          "/var/lib/node_exporter/textfile_collector/freeipa.prom")
         self.assertEqual(rejoue.ETAT, "/var/lib/node_exporter/etat-freeipa.json")
-        self.assertEqual(rejoue.JOURNAL_KDC, "/var/log/krb5kdc.log")
+        self.assertEqual(rejoue.JOURNAL_KDC, "", "vide : krb5.conf decide")
 
 
 class SuffixeDuDomaine(unittest.TestCase):

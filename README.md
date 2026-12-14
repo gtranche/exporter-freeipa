@@ -268,7 +268,7 @@ collecte. Ne modifie rien, et sort en 1 s'il y a le moindre écart.
 Huit suites. Les sept premières ne demandent rien d'autre que Python 3, git et
 un shell ; `SANS_ALERTES=1` saute la septième.
 
-`tests/test-exporter-freeipa.py` — 183 cas, sans annuaire ni parc ni
+`tests/test-exporter-freeipa.py` — 200 cas, sans annuaire ni parc ni
 identifiant : format exposé et échappement, lecture des attributs y compris en
 base64, détection du suffixe du domaine, identités lisibles, agrégation des
 connexions ouvertes, compteurs Kerberos y compris la rotation du journal, état
@@ -285,7 +285,7 @@ une table jointe sur une clé qui se répète d'un serveur à l'autre. Et ce qui
 rendrait l'import impossible ou destructeur : une entrée `__inputs` à résoudre,
 un `id` numérique qui désignerait un autre tableau.
 
-`tests/test-installer.sh` — 35 cas, joués dans une racine jetable : ce qui est
+`tests/test-installer.sh` — 37 cas, joués dans une racine jetable : ce qui est
 posé et avec quels droits, l'idempotence, le remplacement d'une version plus
 ancienne, le retrait — fichier de métriques périmé compris — la survie du
 fichier de surcharge de l'administrateur, et le refus d'une machine qui n'est

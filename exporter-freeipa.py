@@ -13,6 +13,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.parse
@@ -24,7 +25,11 @@ BASE = os.environ.get("BASE_LDAP", "")
 DESTINATION = os.environ.get("FICHIER_METRIQUES",
                              "/var/lib/node_exporter/textfile_collector/freeipa.prom")
 ETAT = os.environ.get("FICHIER_ETAT", "/var/lib/node_exporter/etat-freeipa.json")
-JOURNAL_KDC = os.environ.get("JOURNAL_KDC", "/var/log/krb5kdc.log")
+# Vide : le journal du KDC se deduit de la section [logging] de krb5.conf.
+JOURNAL_KDC = os.environ.get("JOURNAL_KDC", "")
+JOURNAL_KDC_FICHIER = "/var/log/krb5kdc.log"
+# Ou la regle par defaut de rsyslog sur RHEL range les messages INFO de DAEMON.
+JOURNAL_KDC_SYSLOG = "/var/log/messages"
 # Vide : le chemin du journal d audit est lu dans la configuration de 389-DS,
 # qui en est la seule source de verite.
 JOURNAL_AUDIT = os.environ.get("JOURNAL_AUDIT", "")
@@ -429,17 +434,27 @@ class Releve:
 class Journal:
     """Lit les lignes nouvelles d un journal qui grossit, et survit a sa rotation.
 
-    Inode et position sont retenus dans l etat partage : relire nine megaoctets
+    Inode et position sont retenus dans l etat partage : relire des megaoctets
     a chaque passage couterait plus que la mesure ne vaut.
     """
 
-    def __init__(self, chemin, prefixe=""):
+    def __init__(self, chemin, prefixe="", depuis_la_fin=False):
+        """depuis_la_fin : une source lue pour la premiere fois ne compte pas son passe."""
         self.chemin = chemin
+        self.depuis_la_fin = depuis_la_fin
         # Prefixe vide pour le journal du KDC : ses cles sont deja ecrites en
         # production, les renommer ferait repartir ses compteurs de zero.
         self._inode = prefixe + "_inode" if prefixe else "inode"
         self._position = prefixe + "_position" if prefixe else "offset"
+        self._chemin = prefixe + "_chemin" if prefixe else "chemin"
         self.etat = lire_etat()
+
+    def _source_connue(self, st):
+        connu = self.etat.get(self._chemin)
+        # Un etat ecrit avant que le chemin soit retenu : seul l inode le relie.
+        if connu is None and st is not None and st.st_ino == self.etat.get(self._inode):
+            return True
+        return connu == self.chemin
 
     def parcourir(self, action):
         """Passe chaque ligne nouvelle a l action, puis retient la position.
@@ -448,12 +463,16 @@ class Journal:
         a ete lu qu une fois la boucle achevee, donc une iteration interrompue
         retiendrait une position fausse.
         """
-        if not os.path.exists(self.chemin):
+        st = os.stat(self.chemin) if os.path.exists(self.chemin) else None
+        connue = self._source_connue(st)
+        self.etat[self._chemin] = self.chemin
+        if st is None:
             return
-        st = os.stat(self.chemin)
         position = self.etat.get(self._position, 0)
+        if self.depuis_la_fin and not connue:
+            position = st.st_size
         # Rotation : l inode change, ou le fichier a rapetisse.
-        if st.st_ino != self.etat.get(self._inode) or st.st_size < position:
+        elif st.st_ino != self.etat.get(self._inode) or st.st_size < position:
             position = 0
         with open(self.chemin, "r", errors="replace") as f:
             f.seek(position)
@@ -466,19 +485,88 @@ class Journal:
         ecrire_etat(self.etat)
 
 
+def fichiers_krb5():
+    """Les fichiers de configuration Kerberos, dans l ordre ou MIT les lit, inclusions comprises."""
+    vus = []
+
+    def suivre(chemin):
+        if chemin in vus or not os.path.isfile(chemin):
+            return
+        vus.append(chemin)
+        try:
+            with open(chemin, errors="replace") as f:
+                lignes = f.read().splitlines()
+        except OSError:
+            return
+        for ligne in lignes:
+            mots = ligne.strip().split(None, 1)
+            if len(mots) != 2:
+                continue
+            if mots[0] == "include":
+                suivre(mots[1])
+            elif mots[0] == "includedir" and os.path.isdir(mots[1]):
+                for nom in sorted(os.listdir(mots[1])):
+                    if re.match(r"^[A-Za-z0-9_-]+$", nom) or nom.endswith(".conf"):
+                        suivre(os.path.join(mots[1], nom))
+
+    for chemin in os.environ.get("KRB5_CONFIG", "/etc/krb5.conf").split(":"):
+        suivre(chemin)
+    return vus
+
+
+def destinations_krb5(relation):
+    """Les valeurs d une relation de la section [logging], dans l ordre de lecture."""
+    valeurs = []
+    for chemin in fichiers_krb5():
+        section = ""
+        with open(chemin, errors="replace") as f:
+            for ligne in f:
+                ligne = ligne.strip()
+                entete = re.match(r"^\[([^\]]+)\]", ligne)
+                if entete:
+                    section = entete.group(1).strip()
+                    continue
+                cle, egal, valeur = ligne.partition("=")
+                if section == "logging" and egal and cle.strip() == relation:
+                    valeurs.append(valeur.strip())
+    return valeurs
+
+
+def journal_kdc():
+    """Le fichier ou le KDC ecrit ses requetes, comme MIT le choisit."""
+    if JOURNAL_KDC:
+        return JOURNAL_KDC
+    # MIT lit [logging] kdc, puis [logging] default, et a defaut le journal systeme.
+    destinations = destinations_krb5("kdc") or destinations_krb5("default") or ["SYSLOG"]
+    for destination in destinations:
+        if destination[:5].upper() in ("FILE:", "FILE="):
+            return destination[5:]
+    if any(d[:6].upper() == "SYSLOG" for d in destinations):
+        return JOURNAL_KDC_SYSLOG
+    return JOURNAL_KDC_FICHIER
+
+
 def kerberos(registre):
-    """Compte les requetes du KDC en ne relisant que les lignes nouvelles."""
-    journal = Journal(JOURNAL_KDC)
+    """Compte les requetes du KDC en ne relisant que les lignes nouvelles.
+
+    Le journal peut etre celui de tout le systeme : seules les lignes de
+    krb5kdc comptent, et son passe est ignore la premiere fois qu il est lu.
+    """
+    journal = Journal(journal_kdc(), depuis_la_fin=True)
     etat = journal.etat
     for cle in ("as", "tgs", "echecs"):
         etat.setdefault(cle, 0)
 
     def compter(ligne):
+        if "krb5kdc[" not in ligne:
+            return
         if "AS_REQ" in ligne:
             etat["as"] += 1
         elif "TGS_REQ" in ligne:
             etat["tgs"] += 1
-        if "FAILED" in ligne or "CLIENT_NOT_FOUND" in ligne or "PREAUTH_FAILED" in ligne:
+        else:
+            return
+        if "FAILED" in ligne or "CLIENT_NOT_FOUND" in ligne:
             etat["echecs"] += 1
 
     journal.parcourir(compter)
@@ -1184,4 +1272,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--journal-kdc"]:
+        print(journal_kdc())
+        raise SystemExit(0)
     raise SystemExit(main())

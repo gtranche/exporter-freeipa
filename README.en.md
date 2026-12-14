@@ -291,7 +291,7 @@ last collection. Changes nothing, and exits 1 on the slightest discrepancy.
 Eight suites. The first seven need nothing beyond Python 3, git and a shell;
 `SANS_ALERTES=1` skips the seventh.
 
-`tests/test-exporter-freeipa.py` — 183 cases, with no directory, no estate and no
+`tests/test-exporter-freeipa.py` — 200 cases, with no directory, no estate and no
 credential: exposition format and escaping, attribute parsing including base64,
 domain suffix detection, readable identities, aggregation of open connections,
 Kerberos counters including log rotation, replication agreement state and RUV
@@ -305,7 +305,7 @@ overlapping panels; and everything a second IdM server reveals — an aggregated
 series melting three servers into one, a legend that does not say which, a table
 joined on a key that repeats from one server to the next.
 
-`tests/test-installer.sh` — 35 cases, played in a throwaway root: what gets
+`tests/test-installer.sh` — 37 cases, played in a throwaway root: what gets
 installed and with which permissions, idempotence, replacing an older version,
 removal including the stale metrics file, survival of the administrator's
 override file, and the refusal of a machine that is not a FreeIPA server before
