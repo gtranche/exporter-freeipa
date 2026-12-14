@@ -154,6 +154,9 @@ class IdentiteLisible(unittest.TestCase):
     def test_une_liaison_anonyme_porte_un_nom_plutot_qu_une_chaine_vide(self):
         self.assertEqual(ef.lisible(""), "(anonyme)")
 
+    def test_une_connexion_que_389_ds_marque_nulldn_est_nommee_anonyme(self):
+        self.assertEqual(ef.lisible("NULLDN"), "(anonyme)")
+
     def test_un_dn_inattendu_est_tronque_pour_ne_pas_faire_exploser_l_etiquette(self):
         self.assertEqual(len(ef.lisible("x" * 200)), 60)
 
@@ -188,6 +191,13 @@ class ConnexionsOuvertes(unittest.TestCase):
         duree = s.valeur('freeipa_connexion_duree_max_secondes{identite="alice",ip="198.51.100.1"}')
         self.assertGreaterEqual(duree, 599)
         self.assertLess(duree, 620)
+
+    def test_les_connexions_anonymes_gardent_leur_adresse_pour_qu_on_trouve_leur_source(self):
+        s = self.mesurer([self.ligne(1, "NULLDN", "192.0.2.5", 10, 1),
+                          self.ligne(2, "NULLDN", "192.0.2.6", 10, 1)])
+        self.assertEqual(s.noms("freeipa_connexions_ouvertes"),
+                         ['freeipa_connexions_ouvertes{identite="(anonyme)",ip="192.0.2.5"}',
+                          'freeipa_connexions_ouvertes{identite="(anonyme)",ip="192.0.2.6"}'])
 
     def test_les_operations_des_connexions_d_une_identite_s_additionnent(self):
         s = self.mesurer([self.ligne(1, "uid=alice,dc=x", "198.51.100.1", 10, 7),

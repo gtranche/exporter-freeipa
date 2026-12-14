@@ -71,15 +71,15 @@ Depuis un clone du dépôt, à un commit propre :
 Le résultat est dans `dist/` : `exporter-freeipa-<version>.tar.gz` et son
 `.sha256`. Deux constructions du même commit donnent la même archive à l'octet.
 Le script refuse un arbre modifié ; `--brouillon` l'accepte pour un essai, et la
-version le dit (`1.0.1+brouillon`).
+version le dit (`1.0.2+brouillon`).
 
 ## 2. Porter et vérifier l'archive (sur le serveur)
 
 Copier les deux fichiers sur le serveur, puis :
 
-    sha256sum -c exporter-freeipa-1.0.1.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.1.tar.gz
-    cd exporter-freeipa-1.0.1
+    sha256sum -c exporter-freeipa-1.0.2.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.2.tar.gz
+    cd exporter-freeipa-1.0.2
 
 `installer.sh` revérifie ensuite chaque fichier contre `SHA256SUMS`, et refuse
 de rien poser si l'un d'eux a changé.

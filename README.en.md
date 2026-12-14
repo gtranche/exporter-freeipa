@@ -291,14 +291,14 @@ last collection. Changes nothing, and exits 1 on the slightest discrepancy.
 Eight suites. The first seven need nothing beyond Python 3, git and a shell;
 `SANS_ALERTES=1` skips the seventh.
 
-`tests/test-exporter-freeipa.py` — 181 cases, with no directory, no estate and no
+`tests/test-exporter-freeipa.py` — 183 cases, with no directory, no estate and no
 credential: exposition format and escaping, attribute parsing including base64,
 domain suffix detection, readable identities, aggregation of open connections,
 Kerberos counters including log rotation, replication agreement state and RUV
 parsing, probe isolation, atomic write, service state, caches, inventory, hosts,
 system paths, and the case where collection fails entirely.
 
-`tests/test-tableau.py` — 21 cases: what breaks silently in a dashboard. A
+`tests/test-tableau.py` — 22 cases: what breaks silently in a dashboard. A
 hardcoded data source, which renders empty panels for anyone who does not name
 theirs as the author did; a layout that overflows the 24 columns; two
 overlapping panels; and everything a second IdM server reveals — an aggregated

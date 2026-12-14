@@ -213,6 +213,13 @@ class PlusieursServeurs(unittest.TestCase):
                     self.assertIsNotNone(etiquettes, f"{p['title']} : agregation sans « by »")
                     self.assertIn("instance", etiquettes, f"{p['title']} : by ({etiquettes})")
 
+    def test_les_connexions_par_identite_font_une_ligne_par_identite_et_non_par_adresse(self):
+        # Cent postes anonymes feraient cent lignes « (anonyme) » ; la table du
+        # parc garde le detail par adresse.
+        panneau = next(p for p in self.d["panels"] if p["title"] == "Connexions par identité")
+        expr = " ".join(panneau["targets"][0]["expr"].split())
+        self.assertTrue(expr.startswith("sum by (instance, identite) ("), expr)
+
     def test_une_legende_nommee_nomme_le_serveur(self):
         # Sauf si la requete a deja fondu les serveurs a dessein : l etiquette
         # instance n existe plus dans son resultat, la reclamer rendrait une

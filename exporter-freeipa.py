@@ -321,6 +321,9 @@ def connexions(m, registre):
 
 def lisible(dn):
     """Rend une identite courte a partir d un DN d annuaire."""
+    # 389-DS ecrit NULLDN pour une connexion qui ne s est pas authentifiee.
+    if dn == "NULLDN":
+        return "(anonyme)"
     if dn.startswith("fqdn="):
         return dn.split(",")[0][5:]
     if dn.startswith("krbprincipalname="):

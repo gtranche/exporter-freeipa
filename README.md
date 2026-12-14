@@ -268,7 +268,7 @@ collecte. Ne modifie rien, et sort en 1 s'il y a le moindre écart.
 Huit suites. Les sept premières ne demandent rien d'autre que Python 3, git et
 un shell ; `SANS_ALERTES=1` saute la septième.
 
-`tests/test-exporter-freeipa.py` — 181 cas, sans annuaire ni parc ni
+`tests/test-exporter-freeipa.py` — 183 cas, sans annuaire ni parc ni
 identifiant : format exposé et échappement, lecture des attributs y compris en
 base64, détection du suffixe du domaine, identités lisibles, agrégation des
 connexions ouvertes, compteurs Kerberos y compris la rotation du journal, état
@@ -276,7 +276,7 @@ des accords de réplication et lecture des RUV, isolation des sondes, écriture
 atomique, état des services, caches, inventaire, machines, chemins système, et
 le cas où la collecte échoue entièrement.
 
-`tests/test-tableau.py` — 21 cas : ce qui casse en silence dans un tableau. Une
+`tests/test-tableau.py` — 22 cas : ce qui casse en silence dans un tableau. Une
 source de données figée, qui rend des panneaux vides chez qui ne nomme pas la
 sienne comme l'auteur ; une mise en page qui déborde des 24 colonnes ; deux
 panneaux qui se recouvrent ; et tout ce qu'un second serveur IdM révèle — une

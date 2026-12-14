@@ -70,15 +70,15 @@ From a clone of the repository, at a clean commit:
 The result lands in `dist/`: `exporter-freeipa-<version>.tar.gz` and its
 `.sha256`. Two builds of the same commit are byte-identical. The script refuses
 a modified tree; `--brouillon` accepts one for a trial, and the version says so
-(`1.0.1+brouillon`).
+(`1.0.2+brouillon`).
 
 ## 2. Carry and check the archive (on the server)
 
 Copy both files to the server, then:
 
-    sha256sum -c exporter-freeipa-1.0.1.tar.gz.sha256
-    tar xzf exporter-freeipa-1.0.1.tar.gz
-    cd exporter-freeipa-1.0.1
+    sha256sum -c exporter-freeipa-1.0.2.tar.gz.sha256
+    tar xzf exporter-freeipa-1.0.2.tar.gz
+    cd exporter-freeipa-1.0.2
 
 `installer.sh` then checks every file against `SHA256SUMS` again, and installs
 nothing if any of them changed.

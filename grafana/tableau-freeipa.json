@@ -917,7 +917,7 @@
             "type": "prometheus",
             "uid": "${source}"
           },
-          "expr": "freeipa_connexions_ouvertes{instance=~\"$serveur\"}",
+          "expr": "sum by (instance, identite) (freeipa_connexions_ouvertes{instance=~\"$serveur\"})",
           "refId": "A",
           "format": "time_series",
           "legendFormat": "{{instance}} — {{identite}}"
@@ -947,7 +947,8 @@
           }
         },
         "overrides": []
-      }
+      },
+      "description": "Une ligne par identité et par serveur, toutes adresses confondues. Le détail par adresse, pour trouver d'où viennent les connexions anonymes, est dans « Connexions ouvertes par le parc »."
     },
     {
       "type": "barchart",
